@@ -44,3 +44,9 @@ class Contract(unittest.TestCase):
         for addr in ("127.0.0.1", "169.254.169.254", "::1", "10.0.0.1"):
             with self.assertRaises(ValueError):
                 public_address(addr)
+
+    def test_fechas_tardias(self):
+        self.assertEqual(active(instant("2026-12-28T15:59:00-07:00"),"AM")["id"],"2026-12-28-AM")
+        for hour, turn in (("04:29","AM"), ("16:30","AM"), ("16:00","PM")):
+            with self.assertRaises(ValueError):
+                active(instant("2026-12-28T"+hour+":00-07:00"),turn)

@@ -47,7 +47,7 @@ def slot(dt, turn):
 def active(dt, turn):
     edition = slot(dt, turn)
     elapsed = dt - instant(edition["corte"])
-    require(timedelta() <= elapsed < timedelta(hours=7), "Turno cerrado")
+    require(timedelta() <= elapsed < timedelta(hours=12 if turn == 'AM' else 7.5), "Turno cerrado")
     return edition
 
 

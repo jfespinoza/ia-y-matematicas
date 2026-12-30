@@ -82,8 +82,8 @@ def archive(docs):
 def diagram(a):
     if not a["pasos"]:
         return ""
-    return ('<figure><span class="label">Esquema</span><ol>' +
-            "".join(f"<li>{h(s)}</li>" for s in a["pasos"]) +
+    return ('<figure><span class="label">Esquema</span><ol class="esquema">' +
+            "".join(f"<li><span>{h(s)}</span></li>" for s in a["pasos"]) +
             f'</ol><figcaption>{h(a["pie"])} · Elaboración propia</figcaption></figure>')
 
 

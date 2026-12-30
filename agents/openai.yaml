@@ -1,0 +1,4 @@
+interface:
+  display_name: "IA y matemáticas"
+  short_description: "Validar y operar el boletín científico"
+  default_prompt: "Usa $ia-y-matematicas para comprobar sin API el boletín y su archivo de ediciones."
