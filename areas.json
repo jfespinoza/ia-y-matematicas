@@ -1,0 +1,9 @@
+{
+ "tda":["Análisis topológico de datos","Homología persistente, estabilidad, algoritmos y aplicaciones del análisis topológico en IA."],
+ "grafos":["Grafos y combinatoria","Teoría de grafos, combinatoria y topología combinatoria, desde conjeturas hasta algoritmos."],
+ "datos":["Ciencia de datos","Estadística, series temporales, aprendizaje automático y fundamentos de la inferencia."],
+ "mat":["Matemáticas","Avances en matemáticas puras y aplicadas, incluidos los que no utilizan IA."],
+ "investigacion":["IA en la investigación","Experiencias de matemáticos profesionales, reproducibilidad, autoría y críticas fundamentadas."],
+ "docencia":["IA en la docencia","Cómo se aprende a formular problemas, argumentar, demostrar y evaluar con herramientas de IA."],
+ "infra":["Herramientas e infraestructura","Modelos abiertos y propietarios, agentes, entornos de ejecución, Lean, lenguajes, API y cómputo de alto rendimiento."]
+}

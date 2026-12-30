@@ -1,0 +1,15 @@
+project:
+  type: default
+  output-dir: web
+lang: es
+format:
+  html:
+    template: marco.html
+    theme: none
+    minimal: true
+    toc: false
+    anchor-sections: false
+    code-copy: false
+    smooth-scroll: false
+    html-math-method: plain
+    link-external-newwindow: false

@@ -1,0 +1,16 @@
+<figure aria-labelledby="titulo-fig">
+<div class="row"><span class="label" id="titulo-fig">Geometría interactiva</span><span id="valor">r = 1.15</span></div>
+<svg viewBox="0 0 350 207" width="375" height="222" role="img" aria-label="Cuatro vértices de un cuadrado de lado uno. El control modifica las aristas y las caras.">
+<defs><pattern id="puntos" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#95b6a6"/></pattern></defs>
+<rect x="0" y="0" width="350" height="207" fill="url(#puntos)"/>
+<g transform="translate(175 103) rotate(14)">
+<g stroke="#00675f" stroke-width="3">
+<path data-lado="100" d="M-70 -70H70V70H-70Z" fill="none"/>
+<g data-lado="141.421356" style="display:none"><rect x="-70" y="-70" width="140" height="140" fill="#93cdba"/><path d="M-70 -70L70 70M-70 70L70 -70"/></g>
+</g>
+<g fill="#a04326" stroke="#fafaf6" stroke-width="3"><circle cx="-70" cy="-70" r="8"/><circle cx="70" cy="-70" r="8"/><circle cx="-70" cy="70" r="8"/><circle cx="70" cy="70" r="8"/></g></g>
+</svg>
+<div class="controls"><label for="radio">Umbral</label><input type="range" id="radio" min="60" max="165" value="115" step="1"></div>
+<strong id="estado" aria-live="polite">Un ciclo sin rellenar</strong>
+<figcaption>Complejo de Vietoris–Rips de un cuadrado de lado 1. Un conjunto de vértices forma un símplice si todas sus distancias son a lo sumo r. Al alcanzar √2 aparece el 3-símplice, aquí en proyección.</figcaption>
+</figure>
