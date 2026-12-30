@@ -1,15 +1,15 @@
-"""Responses API sin SDK, reenvíos ni persistencia de las respuestas completas."""
+"""Responses API sin SDK ni persistencia de las respuestas completas."""
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPSConnection
 import json
-import re
+import time
 
 from core import AREAS, KINDS, ROOT, clean, identity, now, require, safe_url, stamp, validate
 
 MODEL = "gpt-6.3-astra"
 PROMPTS = ROOT / "prompts"
 # Salida máxima (incluye razonamiento), número máximo de herramientas por llamada
-LIMITS = {"buscar": (3400, 4), "elegir": (3800, 0), "redactar": (10500, 0), "revisar": (5500, 6)}
+LIMITS = {"buscar": (16000, 7), "elegir": (12000, 0), "redactar": (24000, 0), "revisar": (16000, 12)}
 
 
 def obj(**properties):
@@ -33,7 +33,7 @@ def payload(stage, data):
     cap, searches = LIMITS[stage]
     system = "\n".join((PROMPTS / f"{part}.txt").read_text() for part in ("base", stage))
     prompt = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    require(len(prompt.encode()) <= 180000)
+    require(len(prompt.encode()) <= 420000)
     body = dict(model=MODEL, store=False, service_tier="default", reasoning={"effort": "high"},
                 instructions=system, input=prompt, max_output_tokens=cap)
     if searches:
@@ -44,12 +44,20 @@ def payload(stage, data):
     return body
 
 
+class RateLimited(Exception):
+    """429 explícito antes de procesar la solicitud."""
+
+
 def request(key, body):
     conn = HTTPSConnection("api.openai.com", timeout=780)
     try:
         conn.request("POST", "/v1/responses", json.dumps(body).encode(),
                      {"Content-Type": "application/json", "Authorization": "Bearer " + key})
         response = conn.getresponse()
+        if response.status == 429:
+            err = json.loads(response.read(64000)).get("error", {})
+            if err.get("code") == "rate_limit_exceeded":
+                raise RateLimited()
         require(response.status == 200, "Error de servicio")
         return json.loads(response.read(12_000_000))
     finally:
@@ -84,48 +92,107 @@ def extract(result, stage):
     return text, annotations
 
 
-def workflow(window, past, call, clock=now):
-    """call(etapa, ámbito, solicitud) realiza el control de gasto antes de cada solicitud."""
-    earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
+class Reject(ValueError):
+    """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
 
-    def run(stage, data, area=""):
-        return extract(call(stage, area, payload(stage, data)), stage)
+
+def workflow(window, past, call, clock=now, wait=time.sleep):
+    earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
+    pilot = getattr(call, "pilot", False)
+    mark = getattr(call, "mark", lambda *args: None)
+
+    def run(stage, data, transform, area=""):
+        for attempt in range(1, 3 if pilot else 2):
+            body = payload(stage, data)
+            if attempt > 1:
+                wait(15 * 2 ** (attempt - 2))
+                body["instructions"] += ("\nEl intento anterior no fue utilizable. Corrige la estructura, "
+                                         "las fechas y el respaldo de las citas. En búsqueda cambia las "
+                                         "consultas y comprueba la fuente primaria. No fuerces hallazgos.")
+            try:
+                result = call(stage, area, body)
+            except RateLimited:
+                if pilot and attempt == 1:
+                    continue
+                raise
+            try:
+                value = transform(*extract(result, stage))
+            except Reject:
+                mark(stage, area, "objecion")
+                raise
+            except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+                mark(stage, area, "incompleta" if result.get("status") == "incomplete" else "no_utilizable")
+                if pilot and attempt == 1:
+                    continue
+                raise
+            mark(stage, area, "sin_novedad" if not value else "valida")
+            return value
+
+    def research(text, refs):
+        if text == "SIN_HALLAZGOS":
+            return None
+        require(refs and len(text.strip()) >= 18)
+        return text, refs
 
     def search(area):
-        return run("buscar", dict(**window, area=AREAS[area], recientes=earlier[-30:]), area)
+        return run("buscar", dict(**window, area=AREAS[area], recientes=earlier[-30:]), research, area)
 
     catalog, ids, reports = {}, {}, {}
     with ThreadPoolExecutor(max_workers=len(AREAS)) as pool:
-        for area, (text, refs) in zip(AREAS, pool.map(search, AREAS)):
+        for area, response in zip(AREAS, pool.map(search, AREAS)):
+            if response is None:
+                continue
+            text, refs = response
             found = {}
             for ref in refs:
                 rid = ids.setdefault(ref["url"], "F" + str(len(ids) + 1))
                 catalog[rid] = found[rid] = ref
-            if found:
-                reports[area] = dict(informe=text, anotaciones=found)
+            reports[area] = dict(informe=text, anotaciones=found)
     if not reports:
         return None
+
+    def select(parsed, _):
+        from core import instant
+        notes = parsed["notas"]
+        require(isinstance(notes, list))
+        primary = {identity(d["fuentes"][a["refs"][0]]["url"]) for d in past for a in d["articulos"]}
+        fingerprints = {a["huella"] for d in past for a in d["articulos"]}
+        for note in notes:
+            require(note["refs"] and note["area"] in reports and set(note["refs"]) <= catalog.keys())
+            require(note["refs"][0] in reports[note["area"]]["anotaciones"])
+            require(instant(window["desde"]) < instant(note["fecha"]) <= instant(window["corte"]))
+            url = identity(catalog[note["refs"][0]]["url"])
+            require(url not in primary and note["huella"] not in fingerprints)
+            primary.add(url)
+            fingerprints.add(note["huella"])
+        return notes
+
     material = dict(**window, anteriores=earlier, expedientes=reports)
-    notes = run("elegir", material)[0]["notas"]
+    notes = run("elegir", material, select)
     if not notes:
         return None
     refs = {r: catalog[r] for a in notes for r in a["refs"]}
-    for note in notes:
-        require(note["refs"] and note["area"] in reports)
-        require(note["refs"][0] in reports[note["area"]]["anotaciones"])
     brief = dict(**window, seleccion=notes, fuentes=refs, evidencia=[
         r["informe"] for r in reports.values() if r["anotaciones"].keys() & refs.keys()])
-    draft = run("redactar", brief)[0]
-    require(len(notes) == len(draft["articulos"]))
-    for note, article in zip(notes, draft["articulos"]):
-        require(article["huella"] == note["huella"])
-        article.update({k: note[k] for k in ("area", "tipo", "fecha", "refs")})
-    doc = dict(**window, **draft, fuentes=refs, cerrada=stamp(clock()), correcciones=[])
-    validate(doc, past)
-    verdict, checked = run("revisar", dict(edicion=doc, anteriores=earlier))
-    require(verdict.splitlines()[0].strip() == "APROBADA", "Revisión desfavorable")
-    require({identity(f["url"]) for f in refs.values()} <= {identity(f["url"]) for f in checked},
-            "Referencias sin contrastar")
+
+    def write(draft, _):
+        require(len(notes) == len(draft["articulos"]))
+        for note, article in zip(notes, draft["articulos"]):
+            require(article["huella"] == note["huella"])
+            article.update({k: note[k] for k in ("area", "tipo", "fecha", "refs")})
+        doc = dict(**window, **draft, fuentes=refs, cerrada=stamp(clock()), correcciones=[])
+        validate(doc, past)
+        return doc
+
+    def review(verdict, checked):
+        if verdict.startswith("RECHAZADA"):
+            raise Reject()
+        require(verdict.splitlines()[0].strip() == "APROBADA")
+        require({identity(f["url"]) for f in refs.values()} <= {identity(f["url"]) for f in checked})
+        return True
+
+    doc = run("redactar", brief, write)
+    run("revisar", dict(edicion=doc, anteriores=earlier), review)
     doc["cerrada"] = stamp(clock())
     validate(doc, past)
     return doc

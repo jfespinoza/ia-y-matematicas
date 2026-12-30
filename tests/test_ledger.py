@@ -7,16 +7,16 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from core import stamp
 from esperar import delay
-from ledger import Meter, charge, exposure, load_previous, reserve, seal, unseal
+from ledger import Meter, charge, load_previous, reserve, seal, unseal
 from research import workflow
 from test_research import clock, fake
 
 
 class Ledger(unittest.TestCase):
     def setUp(self):
-        self.p = dict(modo="piloto", confirmado=True, exclusivo=True, inicio=1, clave=os.urandom(32).hex(),
+        self.p = dict(modo="piloto", confirmado=True, exclusivo=True, conciliado=True, inicio=1, clave=os.urandom(32).hex(),
                       verificado=stamp(clock()), vence=stamp(clock()+timedelta(days=9)),
-                      promocional=exposure()+1, presupuesto=10**7, reserva=10**7)
+                      promocional=3*10**7, margen=10**7, presupuesto=10**7, reserva=10**7)
         self.prev = load_previous(self.p, 1)
         self.s = reserve(self.p, self.prev, 1, "AM", clock(), False, [])
 
@@ -34,7 +34,7 @@ class Ledger(unittest.TestCase):
             with self.subTest(k=k), self.assertRaises(ValueError):
                 p = dict(self.p, **{k:v})
                 reserve(p, load_previous(p,1), 1, "AM", clock(), False, [])
-        for prev, auto in ((self.s,False), (self.prev, True), (dict(self.prev, gastado=10**7),False),
+        for prev, auto in ((self.s,False), (dict(self.prev, gastado=10**7),False),
                            (dict(self.prev, turnos=["2026-12-28-AM"]),False)):
             with self.assertRaises(ValueError):
                 reserve(self.p, prev, 1, "AM", clock(), auto, [])
@@ -42,7 +42,7 @@ class Ledger(unittest.TestCase):
     def test_contabilidad(self):
         def service(_, body):
             return fake(body["text"]["format"]["name"] if "text" in body else
-                        "buscar" if body["max_tool_calls"] == 4 else "revisar")
+                        "buscar" if body["max_tool_calls"] == 7 else "revisar")
         m = Meter(self.p, self.s, None, False, service, clock)
         doc = workflow(self.s["ventana"], [], m, clock)
         self.assertEqual(len(m.events), 10)
@@ -64,7 +64,7 @@ class Ledger(unittest.TestCase):
             reserve(dict(self.p,modo="regular"), self.s, 2, "PM", clock()+timedelta(hours=12), True, [])
 
     def test_recuperar_otro_turno(self):
-        p = dict(self.p, modo="regular", promocional=exposure()+10**7, presupuesto=2*10**7)
+        p = dict(self.p, modo="regular", promocional=3*10**7, margen=10**7, presupuesto=2*10**7)
         morning = reserve(p, load_previous(p,1), 1, "AM", clock(), True, [])
         afternoon = clock() + timedelta(hours=12)
         with self.assertRaises(ValueError):

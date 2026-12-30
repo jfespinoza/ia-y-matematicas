@@ -32,32 +32,59 @@ La publicación usa Pages en modo GitHub Actions. Sitio valida, compila y despli
 
 Los cron de GitHub pueden retrasarse o perderse. La inactividad de 60 días puede desactivarlos. Revise el estado en Actions. No se generan commits de mantenimiento artificiales. Si falla el despliegue después de archivar, ejecute solo Sitio sobre main, sin repetir la investigación. El historial de Git permite auditar correcciones. La orquestación desde una estación de trabajo se hace despachando el mismo flujo en GitHub. No se requiere ningún equipo encendido.
 
-## Activación privada
+## Piloto y revisión de calidad
 
-Inicialmente no defina ACTIVAR_BOLETIN. No se autoriza gasto por defecto. Un administrador debe comprobar acceso del proyecto dedicado al modelo, Responses y búsqueda web, verificar créditos exclusivamente promocionales, su vencimiento más próximo, descuentos pendientes y consumos de otros proyectos. Si no se puede aislar el crédito comprometido o evitar recurrir a saldo pagado, mantenga el servicio detenido. La aplicación no modifica facturación. No imprima secretos, no los envíe por mensajería ni los escriba en archivos de configuración.
+El modo piloto habilita los dos horarios. Se pueden observar turnos previos a la primera publicación válida. El reloj de 14 días comienza al terminar con éxito el trabajo de verificación HTTP de la primera edición archivada. La verificación se concilia al leer el cierre, en la siguiente ejecución o al generar el informe. Una prueba vacía, un despliegue fallido o el sitio inicial no abren ese plazo. El corte impide iniciar llamadas nuevas una vez cumplidos 14 días. Después se conservan el histórico y los informes. No hay transición automática a consumo regular.
 
-Use Settings, Secrets and variables, Actions del repositorio. OPENAI_API_KEY es una clave de proyecto restringida a la escritura de respuestas. CONTROL_EDITORIAL es un segundo secreto JSON privado, sin la clave API. El operador autorizado prepara los siguientes campos
+| Etapa | Salida máxima con razonamiento | Llamadas web máximas por intento |
+| --- | ---: | ---: |
+| Cada investigación | 16000 | 7 |
+| Selección | 12000 | 0 |
+| Redacción | 24000 | 0 |
+| Revisión independiente | 16000 | 12 |
+
+Son máximos técnicos. No hay obligación de agotarlos. Un segundo intento durante el piloto requiere presupuesto, espera de 15 segundos y respuesta contabilizada e incompleta, formato no utilizable, ausencia de anotaciones necesarias o rechazo de frecuencia 429 identificado expresamente. Se conserva el resto de las áreas y las etapas válidas. No se repite el turno completo. Una negativa científica expresa, una búsqueda válida sin noticias y una llamada ambigua no se reenvían. Si faltan datos de uso, queda una reserva abierta hasta conciliar el cargo con la consola. No se vuelve a ejecutar a ciegas una solicitud que pudo completarse en el servidor. El modo regular no usa los reintentos del experimento.
+
+## Control privado
+
+Nunca publique valores del control ni datos de facturación. No use el repositorio, el chat, argumentos de comandos o registros para entregar secretos. La credencial dedicada OPENAI_API_KEY solo se utiliza en el paso de investigación de Edición, en la rama principal. Se requieren permisos para Responses y búsqueda web. Los trabajos no se activan con secretos en pull requests ni bifurcaciones. Las acciones se fijan por SHA y se usan ejecutores estándar de GitHub.
+
+Mantenga CONTROL_EDITORIAL como secreto de custodia. Contiene un objeto JSON con clave, 32 bytes independientes en 64 cifras hexadecimales para AES-GCM, e inicio, el número anterior a la serie. No reemplace ese secreto al renovar. La clave de auditoría nunca es la clave API. El secreto PERIODO_EDITORIAL contiene un objeto JSON separado, sin claves, con los siguientes campos.
 
 | Campo | Contenido |
 | --- | --- |
-| modo | piloto para un solo despacho manual del propietario o regular para producción autorizada |
-| confirmado, exclusivo | Booleanos verdaderos que acreditan autorización, vigencia, tarifas revisadas y margen promocional apartado de otros usos |
-| verificado, vence | Instantes ISO 8601 con zona. Use el primer vencimiento aplicable. No se admiten capturas de más de siete días. Hay un día de margen y tres horas adicionales para ejecución |
-| inicio | Número entero del primer run del flujo Edición bajo esta autorización, incluido el efecto de ejecuciones omitidas |
-| promocional | Crédito promocional disponible neto y protegido, en millonésimas de USD enteras |
-| presupuesto | Asignación total acordada para este período, en la misma unidad |
-| reserva | Asignación operativa por edición, en la misma unidad |
-| clave | 32 bytes aleatorios independientes en 64 cifras hexadecimales minúsculas para AES-GCM, bajo custodia privada del operador |
+| modo | piloto durante el experimento o regular solo con autorización posterior |
+| confirmado, exclusivo, conciliado | Booleanos verdaderos al verificar autorización, margen promocional protegido, tarifas y compromisos anteriores |
+| inicio | Número de la primera ejecución de Edición de la serie, constante durante renovaciones |
+| verificado, vence | Instantes ISO 8601 con zona. Use la menor vigencia del crédito incluido, la autorización y la credencial |
+| promocional | Saldo promocional utilizable neto de otros compromisos y tramos que caduquen antes del periodo |
+| presupuesto | Asignación total autorizada para la serie, constante durante renovaciones |
+| margen | Colchón promocional excluido de la asignación, no inferior a la reserva de un turno |
+| reserva | Presupuesto operativo máximo estimado para un turno completo |
 
-Solo después de la autorización correspondiente defina la variable ACTIVAR_BOLETIN con el mismo modo. Despache Edición en main con AM o PM en la ventana activa. Para pausar, retire la variable y compruebe si hay una ejecución en curso. Nunca utilice Re-run para una edición de pago. Si cambia el control, concilie primero todos los cargos y reservas anteriores, compruebe otra vez la promoción y el presupuesto remanente, y fije un inicio nuevo. Una autorización de piloto no se convierte automáticamente en programación regular.
+Todos los importes son enteros en millonésimas de USD. El control aparta una reserva común antes de cualquier petición. Usa límites de salida, longitud del texto local, herramientas y una previsión de 8000 tokens por herramienta para controlar la concurrencia. Después de cada respuesta, sustituye la proyección por la medición. El cargo conservador trata toda la entrada como escritura de caché y no descuenta lecturas. La estimación desglosa lecturas, escrituras, entrada normal, salida y acciones web. El coste de razonamiento está incluido en la salida. Se aplican las tarifas de contexto largo cuando corresponde. El proveedor controla la cantidad de tokens web. Las llamadas ya iniciadas pueden superar la previsión. Si ocurre, se detiene el proceso. La API de investigación no certifica el saldo de la organización ni limita consumos de terceros.
 
-La contabilidad usa una reserva común antes de comenzar y comprueba cada etapa. No se resta el descuento de caché. La previsión operativa de tokens web no es una cuota del proveedor. El consumo de una solicitud en curso puede superar esa previsión. Por separado se exige respaldo promocional suficiente para el máximo de contexto y salida de cada llamada a las tarifas previstas en scripts/ledger.py. El margen de seguridad no autoriza gastar esa cantidad. El programa no consulta el saldo en vivo ni controla otros clientes de la organización. Si hay un límite contractual estricto, no active un presupuesto que dependa solo de una previsión.
+Primero verifique en privado el crédito promocional, los vencimientos, la recarga desactivada, la ausencia de cargos pagados y el gasto de otros proyectos. Sin margen protegido deje el servicio detenido. La variable ACTIVAR_BOLETIN debe coincidir con el modo. Los turnos programados no requieren aprobación por edición. La autorización de piloto no es autorización para facturar saldo pagado.
 
-Se guardan artefactos cifrados reserva-N y cierre-N durante 30 días fuera del sitio. El archivo cierre.bin contiene contabilidad acumulada, métricas por solicitud, búsquedas y citas. Para revisar localmente en un entorno privado use la función unseal de scripts/ledger.py sobre los bytes descargados con la clave de auditoría de ese período. No use la clave API para ello. Un cierre ausente, alterado, no consecutivo o incierto bloquea el siguiente turno. Una llamada ambigua nunca se repite automáticamente. Solo se reintentan lecturas de fuentes con fallos transitorios. Una URL bloqueada, una caída o un resultado sin respaldo puede impedir toda la edición.
+### Mantenimiento
+
+Revise el control a los cinco días de cada comprobación y antes de cualquier vencimiento aplicable. El límite de antigüedad es siete días, con tres horas para ejecución. También se exige un día adicional de margen antes de vence. Un aviso de Actions señala la proximidad del corte. La renovación requiere verificación reciente de la consola por el operador, no una nueva aprobación de cada edición. No avance artificialmente verificado. Si no hay datos nuevos el servicio se frena.
+
+Espere a que no haya turnos pendientes. Concilie el cierre cifrado, los cargos pendientes y el saldo neto. Actualice únicamente PERIODO_EDITORIAL manteniendo inicio, presupuesto y modo. Indique una verificación posterior al cierre precedente y marque conciliado solo después de verificarlo. El acumulado anterior se conserva y también se descuenta del saldo neto nuevo, por prudencia. No se reinicia el techo al cambiar de mes. La presencia de un cierre no basta si sigue pendiente la conciliación. Si falta un cierre consecutivo o hay un cargo incierto, no cambie el número inicial para saltar el bloqueo. Resuelva la discrepancia mediante revisión privada antes de autorizar una recuperación.
+
+### Informe privado
+
+Las reservas y cierres se guardan cifrados fuera del sitio durante 30 días. El flujo Informe privado prepara un corte cifrado a las 05:25 y 17:25 UTC. Al cumplirse el plazo, genera un cierre con consumo por etapa y turno, media, mediana, percentiles, máximo, tasas de éxito, proyección a 44 turnos y alternativas de optimización. Los preparativos se separan de la ventana de estudio. Las cifras en dinero son estimaciones sobre tokens y búsquedas observados. Contrástelas con el gasto facturado del proyecto. No hay lectura automática de facturación.
+
+Para que el propietario reciba una copia legible, desde una máquina de confianza con gh autenticado ejecute
+
+    python3 scripts/recibir.py ../informe-privado
+
+El destino debe ser nuevo y ajeno al repositorio. El programa solicita una lectura en main, no una edición. Solo envía una clave pública efímera. La clave privada permanece en memoria mientras se recibe el archivo. La copia privada incluye informe.md y turnos.json. Si la cola tarda demasiado puede repetir la lectura sin consumir API. El informe no accede a OPENAI_API_KEY. No coloque los archivos generados en Pages, logs o repositorios públicos.
 
 ## Referencias operativas
 
 - [Modelo y modalidades](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 - [Anotaciones y consultas web](https://developers.openai.com/api/docs/guides/tools-web-search/)
-- [Tarifas vigentes](https://developers.openai.com/api/docs/pricing/)
+- [Tarifas](https://developers.openai.com/api/docs/pricing/)
 - [Programación de Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)

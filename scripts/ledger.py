@@ -8,10 +8,11 @@ from pathlib import Path
 import re
 import subprocess
 import threading
+import time
 import zipfile
 
 from core import active, history, instant, now, require, stamp
-from research import LIMITS, request, workflow
+from research import LIMITS, RateLimited, Reject, request, workflow
 
 REPO = "jfespinoza/ia-y-matematicas"
 BUILD = Path("build")
@@ -38,65 +39,16 @@ def digest(policy):
     return hashlib.sha256(encode(policy)).hexdigest()
 
 
-def load_previous(policy, number):
-    if number == policy["inicio"]:
-        return {"n": number - 1, "control": digest(policy), "gastado": 0, "turnos": []}
-    require(number > policy["inicio"])
-    name = f"cierre-{number - 1}"
-
-    def get(path):
-        return subprocess.run(["gh", "api", f"repos/{REPO}/actions/artifacts{path}"], check=True,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=50).stdout
-    matches = json.loads(get("?name=" + name))["artifacts"]
-    require(len(matches) == 1 and matches[0]["name"] == name and not matches[0]["expired"])
-    with zipfile.ZipFile(io.BytesIO(get(f"/{int(matches[0]['id'])}/zip"))) as archive:
-        require(archive.namelist() == ["cierre.bin"] and archive.getinfo("cierre.bin").file_size < 4_000_000)
-        return unseal(policy, archive.read("cierre.bin"))
-
-
-def authorize(policy, dt, auto):
-    require(policy["confirmado"] is True and policy["exclusivo"] is True)
-    require(policy["modo"] in ("piloto", "regular") and (not auto or policy["modo"] == "regular"))
-    require(re.fullmatch("[0-9a-f]{64}", policy["clave"]))
-    for field in ("promocional", "presupuesto", "reserva", "inicio"):
-        require(type(policy[field]) is int and policy[field] > 0)
-    require(policy["reserva"] <= policy["presupuesto"] <= policy["promocional"])
-    since, until = instant(policy["verificado"]), instant(policy["vence"])
-    require(since <= dt and dt + timedelta(hours=3) < min(since + timedelta(days=7), until - timedelta(days=1)))
-
-
-def reserve(policy, prev, number, turn, dt, auto, past):
-    authorize(policy, dt, auto)
-    require(prev["n"] == number - 1 and prev["control"] == digest(policy) and not prev.get("pendiente"))
-    require(policy["modo"] == "regular" or (number == policy["inicio"] and not prev["turnos"]))
-    window = active(dt, turn)
-    if past:
-        require(instant(past[-1]["corte"]) < instant(window["corte"]))
-        window["desde"] = past[-1]["corte"]
-    require(window["id"] not in prev["turnos"])
-    require(0 <= prev["gastado"] <= policy["presupuesto"] - policy["reserva"])
-    # Reserva operativa y colchón independiente de crédito promocional para siete
-    # solicitudes simultáneas en contexto largo y las tres etapas posteriores.
-    require(policy["promocional"] - prev["gastado"] >= exposure())
-    return dict(n=number, control=digest(policy), gastado=prev["gastado"], ventana=window,
-                turnos=prev["turnos"] + [window["id"]], pendiente=policy["reserva"], inicio=stamp(dt))
-
-
-def exposure():
-    return sum((7 if k == "buscar" else 1) *
-               (922000 * 20 + cap * 60 + count * WEB) for k, (cap, count) in LIMITS.items())
-
-
 def charge(result, stage, area):
     usage = result["usage"]
     inp, out = usage["input_tokens"], usage["output_tokens"]
     require(type(inp) is int and type(out) is int and 0 < inp <= 922000 and 0 < out <= LIMITS[stage][0])
     searches = [i["action"] for i in result["output"] if i["type"] == "web_search_call"]
     require(len(searches) <= LIMITS[stage][1])
-    details = usage.get("input_tokens_details", {})
+    details = usage.get("input_tokens_details") or {}
     reads, writes = details.get("cached_tokens", 0), details.get("cache_write_tokens", 0)
     require(0 <= reads <= inp and 0 <= writes <= inp - reads)
-    require(not details.get("cache_write_tokens_details", {}).get("ttl_12h_tokens", 0))
+    require(not (details.get("cache_write_tokens_details") or {}).get("ttl_12h_tokens", 0))
     # La cota trata toda la entrada como escritura de caché. No se descuentan aciertos.
     rate = (20, 60) if inp > 272000 else (10, 40)
     amount = inp * rate[0] + out * rate[1] + WEB * len(searches)
@@ -108,33 +60,182 @@ def charge(result, stage, area):
     return dict(etapa=stage, area=area, uso=usage, consultas=searches, citas=citations, cargo=amount, estimacion=measured)
 
 
+def policy_from(env):
+    root = json.loads(env["CONTROL_EDITORIAL"])
+    period = json.loads(env["PERIODO_EDITORIAL"])
+    require("clave" not in period and period["modo"] == env["MODO"])
+    require(period["inicio"] > root["inicio"])
+    return dict(period, clave=root["clave"])
+
+
+def api(path):
+    return subprocess.run(["gh", "api", f"repos/{REPO}/actions/{path}"], check=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout
+
+
+def closure(policy, n):
+    name = f"cierre-{n}"
+    matches = json.loads(api("artifacts?name=" + name))["artifacts"]
+    require(len(matches) == 1 and matches[0]["name"] == name and not matches[0]["expired"])
+    with zipfile.ZipFile(io.BytesIO(api(f"artifacts/{int(matches[0]['id'])}/zip"))) as archive:
+        require(archive.namelist() == ["cierre.bin"] and archive.getinfo("cierre.bin").file_size < 12_000_000)
+        data = unseal(policy, archive.read("cierre.bin"))
+    require(data["n"] == n and data["serie"] == policy["inicio"])
+    require(data["run"] == matches[0]["workflow_run"]["id"])
+    return data
+
+
+def complete(data, past, get=api):
+    """Solo el éxito de la verificación HTTP del despliegue abre el reloj del piloto."""
+    if "ventana" not in data:
+        return data
+    jobs = json.loads(get(f"runs/{int(data['run'])}/jobs"))["jobs"]
+    require(jobs and all(job["status"] == "completed" for job in jobs))
+    issue = data["ventana"]["id"]
+    published = next((job["completed_at"] for job in jobs
+                      if job["name"].split("/")[-1].strip() == "verificar"
+                      and job["conclusion"] == "success"), None)
+    archived = any(d["id"] == issue for d in past)
+    if published:
+        require(archived and data["calidad"] == "aprobada")
+        if not data["primera"]:
+            data["primera"] = published
+    summary = data["historial"][-1]
+    summary.update(publicada=published, archivada=archived,
+                   trabajos={j["name"]:j["conclusion"] for j in jobs})
+    return data
+
+
+def load_previous(policy, number, past=()):
+    if number == policy["inicio"]:
+        return dict(n=number-1, serie=number, control=digest(policy), gastado=0, turnos=[],
+                    primera=None, historial=[], verificado=policy["verificado"], pendiente=0,
+                    techo=policy["presupuesto"])
+    require(number > policy["inicio"])
+    return complete(closure(policy, number-1), past)
+
+
+def authorize(policy, dt, auto):
+    require(policy["confirmado"] is True and policy["exclusivo"] is True and policy["conciliado"] is True)
+    require(policy["modo"] in ("piloto", "regular"))
+    require(re.fullmatch("[0-9a-f]{64}", policy["clave"]))
+    for field in ("promocional", "presupuesto", "reserva", "inicio", "margen"):
+        require(type(policy[field]) is int and policy[field] > 0)
+    require(policy["reserva"] <= policy["presupuesto"])
+    require(policy["margen"] >= policy["reserva"])
+    since, until = instant(policy["verificado"]), instant(policy["vence"])
+    require(since <= dt and dt + timedelta(hours=3) < min(since + timedelta(days=7), until - timedelta(days=1)))
+
+
+def finished(data, dt):
+    return bool(data["primera"] and dt >= instant(data["primera"]) + timedelta(days=14))
+
+
+def reserve(policy, prev, number, turn, dt, auto, past):
+    authorize(policy, dt, auto)
+    require(prev["n"] == number-1 and prev["serie"] == policy["inicio"] and not prev["pendiente"])
+    require(prev["techo"] == policy["presupuesto"])
+    if prev["control"] != digest(policy):
+        require(policy.get("conciliado") is True and instant(policy["verificado"]) > instant(prev["fin"]))
+    require(policy["modo"] != "piloto" or not finished(prev, dt))
+    window = active(dt, turn)
+    if past:
+        require(instant(past[-1]["corte"]) < instant(window["corte"]))
+        window["desde"] = past[-1]["corte"]
+    require(window["id"] not in prev["turnos"])
+    room = min(policy["presupuesto"], policy["promocional"] - policy["margen"])
+    require(0 <= prev["gastado"] <= room - policy["reserva"])
+    return dict(n=number, control=digest(policy), serie=policy["inicio"], gastado=prev["gastado"],
+                techo=prev["techo"], verificado=policy["verificado"], ventana=window,
+                turnos=prev["turnos"]+[window["id"]], pendiente=policy["reserva"], inicio=stamp(dt),
+                primera=prev["primera"], historial=prev["historial"])
+
+
+def projection(stage, body):
+    cap, tools = LIMITS[stage]
+    # El tamaño UTF-8 se usa como estimación conservadora del texto local.
+    inp = len(encode(body)) + 1500 + 8000 * tools
+    return inp * (20 if inp > 272000 else 10) + cap * (60 if inp > 272000 else 40) + tools * WEB
+
+
 class Meter:
     def __init__(self, policy, state, key, auto, transport=request, clock=now):
         self.policy, self.state, self.key = policy, state, key
         self.transport, self.clock, self.auto = transport, clock, auto
         self.events, self.inflight, self.lock = [], {}, threading.Lock()
+        self.pilot = policy["modo"] == "piloto"
+
+    def mark(self, stage, area, quality):
+        with self.lock:
+            row = next(e for e in reversed(self.events) if (e["etapa"],e["area"])==(stage,area))
+            row["calidad"] = quality
 
     def __call__(self, stage, area, body):
         tag = (stage, area)
         with self.lock:
-            authorize(self.policy, self.clock(), self.auto)
-            require(active(self.clock(), self.state["ventana"]["id"][-2:])["id"] == self.state["ventana"]["id"])
-            require(tag not in self.inflight and not any((e["etapa"], e["area"]) == tag for e in self.events))
-            # Reserva de operación por lote. El servidor decide los tokens web devueltos.
-            cap, tools = LIMITS[stage]
-            forecast = (len(encode(body)) + 1000 + 8000 * tools) * 10 + cap * 40 + tools * WEB
+            dt = self.clock()
+            authorize(self.policy, dt, self.auto)
+            require(not self.pilot or not finished(self.state, dt))
+            require(active(dt, self.state["ventana"]["id"][-2:])["id"] == self.state["ventana"]["id"])
+            previous = [e for e in self.events if (e["etapa"],e["area"]) == tag]
+            require(tag not in self.inflight)
+            if previous:
+                require(self.pilot and len(previous) == 1 and
+                        previous[-1]["calidad"] in ("no_utilizable", "incompleta", "429"))
+            forecast = projection(stage, body)
             require(sum(self.inflight.values()) + self.total() + forecast <= self.state["pendiente"])
             self.inflight[tag] = forecast
-        result = self.transport(self.key, body)
-        event = charge(result, stage, area)
+        start = time.monotonic()
+        try:
+            result = self.transport(self.key, body)
+            event = charge(result, stage, area)
+            event["calidad"] = "recibida"
+        except RateLimited:
+            event = dict(etapa=stage, area=area, uso={}, consultas=[], citas=[], cargo=0,
+                         estimacion=0, calidad="429")
+        except Exception:
+            # Sin una respuesta contabilizable no se libera la reserva ni se reenvía.
+            with self.lock:
+                self.events.append(dict(etapa=stage, area=area, intento=len(previous)+1, uso={},
+                                        consultas=[], citas=[], cargo=0, estimacion=0, calidad="incierta",
+                                        inicio=stamp(dt), segundos=round(time.monotonic()-start, 3)))
+            raise
+        event.update(intento=len(previous)+1, inicio=stamp(dt), segundos=round(time.monotonic()-start, 3))
         with self.lock:
             self.events.append(event)
             del self.inflight[tag]
             require(self.total() <= self.state["pendiente"])
+        if event["calidad"] == "429":
+            raise RateLimited()
         return result
 
     def total(self):
         return sum(e["cargo"] for e in self.events)
+
+
+def settle(state, meter, quality, doc=None):
+    state["registro"] = meter.events
+    state["fin"] = stamp(meter.clock())
+    state["importe"] = meter.total()
+    state["estimacion"] = sum(e["estimacion"] for e in meter.events)
+    state["inconclusas"] = list(meter.inflight)
+    state["calidad"] = quality
+    state["gastado"] += meter.total()
+    if not meter.inflight and meter.total() <= state["pendiente"]:
+        state["pendiente"] = 0
+    rows = [{**{k:v for k,v in e.items() if k not in ("consultas","citas")},
+             "web":len(e["consultas"]), "referencias":len(e["citas"])} for e in meter.events]
+    state["historial"].append(dict(id=state["ventana"]["id"], run=state["run"],
+        inicio=state["inicio"], fin=state["fin"], calidad=quality, intentos=rows,
+        comprometido=state["pendiente"], estimacion=state["estimacion"], cargo=state["importe"],
+        noticias=len(doc["articulos"]) if doc else 0, publicada=None))
+
+
+def freeze(prev, number, run_id, reason):
+    # Registro sin llamadas. Nunca libra una reserva, ni altera el presupuesto o el reloj.
+    record = {k:v for k,v in prev.items() if k not in ("ventana","registro","inconclusas")}
+    record.update(n=number, run=run_id, fin=stamp(now()), bloqueo=reason)
+    return record
 
 
 def run(action, turn):
@@ -142,36 +243,47 @@ def run(action, turn):
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
             and env["GITHUB_RUN_ATTEMPT"] == "1" and env["GITHUB_EVENT_NAME"] in ("schedule", "workflow_dispatch"))
     auto = env["GITHUB_EVENT_NAME"] == "schedule"
-    number = int(env["GITHUB_RUN_NUMBER"])
-    policy = json.loads(env["CONTROL_EDITORIAL"])
-    require(policy["modo"] == env["MODO"])
     require(auto or env["GITHUB_ACTOR"] == "jfespinoza")
+    number, run_id = int(env["GITHUB_RUN_NUMBER"]), int(env["GITHUB_RUN_ID"])
+    policy = policy_from(env)
     BUILD.mkdir(exist_ok=True)
     reservation = BUILD / "reserva.bin"
     past = history()
     if action == "reserve":
-        state = reserve(policy, load_previous(policy, number), number, turn, now(), auto, past)
+        prev = load_previous(policy, number, past)
+        done = policy["modo"] == "piloto" and finished(prev, now())
+        try:
+            state = reserve(policy, prev, number, turn, now(), auto, past)
+        except ValueError:
+            reason = "fin" if done else "control"
+            (BUILD / "cierre.bin").write_bytes(seal(policy, freeze(prev, number, run_id, reason)))
+            if done:
+                print("Periodo de observación completado.")
+                return
+            raise
+        if now() > instant(policy["verificado"]) + timedelta(days=5):
+            print("::warning::Revisar en privado la vigencia del control.")
+        state["run"] = run_id
         reservation.write_bytes(seal(policy, state))
         return
     require(action == "produce" and env["OPENAI_API_KEY"])
     state = unseal(policy, reservation.read_bytes())
-    require(state["n"] == number and state["control"] == digest(policy) and state["pendiente"] == policy["reserva"])
+    require(state["n"] == number and state["run"] == run_id and state["control"] == digest(policy)
+            and state["pendiente"] == policy["reserva"])
     meter = Meter(policy, state, env["OPENAI_API_KEY"], auto)
+    doc, quality = None, "fallo"
     try:
         doc = workflow(state["ventana"], past, meter)
+        quality = "aprobada" if doc else "sin_novedades"
+    except Reject:
+        quality = "rechazada"
+        raise
     finally:
-        state["registro"] = meter.events
-        state["fin"] = stamp(now())
-        state["importe"] = meter.total()
-        state["estimacion"] = sum(e["estimacion"] for e in meter.events)
-        state["inconclusas"] = list(meter.inflight)
-        if not meter.inflight and meter.total() <= state["pendiente"]:
-            state["gastado"] += meter.total()
-            state["pendiente"] = 0
+        settle(state, meter, quality, doc)
         (BUILD / "cierre.bin").write_bytes(seal(policy, state))
     if not doc:
         print("Sin novedades seleccionadas. Se conserva la edición anterior.")
-    if doc:
+    else:
         require(not state["pendiente"] and state["gastado"] <= policy["presupuesto"])
         (BUILD / "candidata.json").write_bytes(encode(doc))
 
@@ -181,5 +293,5 @@ if __name__ == "__main__":
     try:
         run(sys.argv[1], os.environ["TURNO"])
     except Exception:
-        print("::error::Ejecución detenida. Comprobar en privado la vigencia del control, la disponibilidad y la última auditoría.", file=sys.stderr)
+        print("::error::Ejecución detenida. Revisar el control y la auditoría en privado.", file=sys.stderr)
         sys.exit(1)
