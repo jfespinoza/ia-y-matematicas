@@ -55,6 +55,33 @@ def stats(rows):
             f"máximo {max(values):.4f} y total {sum(values):.4f} USD.")
 
 
+def diagnostic_rows(state):
+    """Counts only; never disclose stored text, citation URLs, or source titles."""
+    from research import citation
+    from core import AREAS
+    rows = []
+    for event in state.get("registro", []):
+        if event.get("etapa") != "buscar" or event.get("area") not in AREAS:
+            continue
+        if event.get("calidad") not in ("no_utilizable", "incompleta"):
+            continue
+        attempt = event.get("intento")
+        if type(attempt) is not int or attempt not in (1, 2):
+            continue
+        text = event.get("texto") or ""
+        citations = event.get("citas") or []
+        valid = 0
+        for annotation in citations:
+            try:
+                citation(annotation)
+            except (KeyError, ValueError, TypeError, AttributeError):
+                continue
+            valid += 1
+        rows.append((event["area"], attempt, len(text.strip()), len(citations), valid,
+                     len(event.get("consultas") or []), text.strip() == "SIN_HALLAZGOS"))
+    return rows
+
+
 def report(state, dt):
     start = instant(state["primera"]) if state["primera"] else None
     end = start + timedelta(days=14) if start else None
@@ -136,6 +163,15 @@ def report(state, dt):
               "", f"Intentos con consumo incierto {sum(e['calidad']=='incierta' for r in state['historial'] for e in r['intentos'])}. "
               f"Control pendiente de conciliación {'sí' if state.get('pendiente') else 'no'}.",
               "Los datos adjuntos permiten auditar solicitudes, tiempos y costes sin incluir claves, textos de fuentes ni saldo."]
+    diagnostics = diagnostic_rows(state)
+    if diagnostics:
+        lines += ["", "## Diagnóstico privado de extracción del último cierre", "",
+                  "| Área | Intento | Caracteres | Anotaciones | Citas válidas según filtro actual | Acciones | Sin hallazgos |",
+                  "|---|---:|---:|---:|---:|---:|---|"]
+        for area, attempt, chars, annotations, valid, actions, empty in diagnostics:
+            lines.append(f"| {area} | {attempt} | {chars} | {annotations} | {valid} | {actions} | {'sí' if empty else 'no'} |")
+        lines += ["", "Las métricas se reconstruyen del cierre cifrado; no contienen el texto ni enlaces. "
+                  "No prueban la validez de todo el sobre HTTP, que no fue conservado."]
     if state.get("omisiones"):
         lines += ["", "## Turnos omitidos antes de investigar", ""]
         for r in state["omisiones"]:
