@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from core import AREAS, stamp
 from informe import X25519PrivateKey, pack, public, report, unpack
 from ledger import Meter, charge, complete, finished, freeze, load_previous, reserve, settle
-from research import LIMITS, RateLimited, Reject, workflow
+from research import LIMITS, ProtocolError, RateLimited, Reject, extract, workflow
 import test_ledger
 from test_research import clock, fake
 from sample import sample
@@ -43,6 +43,41 @@ class Pilot(unittest.TestCase):
             return data
         self.m = Meter(self.p, self.s, None, True, transport, clock)
         return workflow(self.s["ventana"], [], self.m, clock, self.waits.append)
+
+    def test_incompatibilidad_no_reintenta_ni_abre_otras_areas(self):
+        def defect(stage, area, record):
+            if stage == "buscar":
+                record["model"] = "proveedor-distinto"
+        with self.assertRaisesRegex(ProtocolError, "modelo_respuesta"):
+            self.simulate(defect, False)
+        self.assertEqual(sum(self.counts.values()), 1)
+        self.assertEqual(self.waits, [])
+        self.assertEqual(self.m.events[0]["motivo_validacion"], "modelo_respuesta")
+
+    def test_respuesta_completa_con_busqueda_individual_fallida(self):
+        r = fake("buscar")
+        r["output"].insert(1, dict(type="web_search_call", status="failed", action=dict(type="search")))
+        text, refs = extract(r, "buscar")
+        self.assertTrue(text and refs)
+        r["output"][0]["status"] = "incomplete"
+        with self.assertRaises(ValueError):
+            extract(r, "buscar")
+
+    def test_busqueda_no_solicitada_o_sobre_desconocido(self):
+        r = fake("elegir")
+        r["output"].insert(0, dict(type="web_search_call", status="failed", action={}))
+        with self.assertRaisesRegex(ProtocolError, "busqueda_no_solicitada"):
+            extract(r, "elegir")
+        r = fake("buscar")
+        r["output"].insert(0, dict(type="desconocido"))
+        with self.assertRaisesRegex(ProtocolError, "tipo_output"):
+            extract(r, "buscar")
+
+    def test_prueba_inicial_util_no_agrega_llamadas(self):
+        doc = self.simulate(lambda *args: None)
+        self.assertEqual(sum(self.counts.values()), 10)
+        self.assertEqual(self.m.events[0]["area"], next(iter(AREAS)))
+        self.assertTrue(doc["articulos"])
 
     def test_solo_area_incompleta(self):
         def defect(stage, area, record):
