@@ -87,36 +87,73 @@ def citation(annotation):
     return {"url":url, "titulo":source_title(title)}
 
 
+class ProtocolError(ValueError):
+    """A provider-envelope incompatibility must stop rather than repeat paid requests."""
+    def __init__(self, code):
+        self.reason_code = code
+        super().__init__(code)
+
+
 def extract(result, stage):
-    require(result["status"] == "completed" and result["model"].startswith(MODEL))
-    require(result.get("service_tier") == "default")
+    status = result.get("status")
+    if status == "incomplete":
+        raise ValueError("respuesta_incompleta")
+    if status != "completed":
+        raise ProtocolError("estado_respuesta")
+    model = result.get("model")
+    if not isinstance(model, str) or not model.startswith(MODEL):
+        raise ProtocolError("modelo_respuesta")
+    if result.get("service_tier") != "default":
+        raise ProtocolError("nivel_servicio")
     parts, annotations, tools = [], [], []
-    for item in result["output"]:
-        if item["type"] == "web_search_call":
-            require(item["status"] == "completed")
-            tools.append(item["action"])
-        elif item["type"] == "message":
-            for part in item["content"]:
-                require(part["type"] == "output_text")
+    output = result.get("output")
+    if not isinstance(output, list):
+        raise ProtocolError("estructura_output")
+    for item in output:
+        if not isinstance(item, dict):
+            raise ProtocolError("estructura_item")
+        kind = item.get("type")
+        if kind == "web_search_call":
+            if not LIMITS[stage][1]:
+                raise ProtocolError("busqueda_no_solicitada")
+            state = item.get("status")
+            if state == "completed":
+                action = item.get("action")
+                if not isinstance(action, dict):
+                    raise ProtocolError("estructura_busqueda")
+                tools.append(action)
+            elif state in ("failed", "incomplete"):
+                # Completed response can include a failed individual tool call;
+                # it supplies no evidence. Require completed calls and safe citations.
+                continue
+            else:
+                raise ProtocolError("estado_busqueda")
+        elif kind == "message":
+            content = item.get("content")
+            if not isinstance(content, list):
+                raise ProtocolError("estructura_mensaje")
+            for part in content:
+                if not isinstance(part, dict) or part.get("type") != "output_text":
+                    raise ProtocolError("tipo_contenido")
+                if not isinstance(part.get("text"), str):
+                    raise ProtocolError("estructura_texto")
                 parts.append(part["text"])
-                for a in part.get("annotations", []):
-                    if a["type"] == "url_citation":
+                for a in part.get("annotations") or []:
+                    if isinstance(a, dict) and a.get("type") == "url_citation":
                         try:
                             annotations.append(citation(a))
                         except (KeyError, ValueError, TypeError, AttributeError):
-                            # Se descarta solo la fuente que no se puede publicar.
                             continue
-        else:
-            require(item["type"] == "reasoning")
+        elif kind != "reasoning":
+            raise ProtocolError("tipo_output")
     text = "\n".join(parts).strip()
     limit = LIMITS[stage][1]
-    require(text and bool(tools) == bool(limit))
+    require(text and bool(tools) == bool(limit), "texto_o_busqueda_ausente")
     if not limit:
         return json.loads(text), []
     require(annotations or (stage == "buscar" and text == "SIN_HALLAZGOS")
-            or (stage == "revisar" and text.startswith("RECHAZADA")))
+            or (stage == "revisar" and text.startswith("RECHAZADA")), "citas_ausentes")
     return text, annotations
-
 
 class Reject(ValueError):
     """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
@@ -147,6 +184,11 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
             except Reject:
                 mark(stage, area, "objecion")
                 raise
+            except ProtocolError as exc:
+                # An incompatible HTTP envelope is not a poor editorial answer.
+                # Repeating it burns credits without correcting the decoder.
+                mark(stage, area, "no_utilizable", exc.reason_code)
+                raise
             except (ValueError, KeyError, IndexError, TypeError, AttributeError):
                 mark(stage, area, "incompleta" if result.get("status") == "incomplete" else "no_utilizable")
                 if pilot and attempt == 1:
@@ -169,16 +211,26 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
         return run("buscar", data, research, area)
 
     catalog, ids, reports = {}, {}, {}
-    with ThreadPoolExecutor(max_workers=len(AREAS)) as pool:
-        for area, response in zip(AREAS, pool.map(search, AREAS)):
-            if response is None:
-                continue
-            text, refs = response
-            found = {}
-            for ref in refs:
-                rid = ids.setdefault(ref["url"], "F" + str(len(ids) + 1))
-                catalog[rid] = found[rid] = ref
-            reports[area] = dict(informe=text, anotaciones=found)
+
+    def collect(area, response):
+        if response is None:
+            return
+        text, refs = response
+        found = {}
+        for ref in refs:
+            rid = ids.setdefault(ref["url"], "F" + str(len(ids) + 1))
+            catalog[rid] = found[rid] = ref
+        reports[area] = dict(informe=text, anotaciones=found)
+
+    areas = list(AREAS)
+    if pilot:
+        # First full investigation is a useful preflight, not an extra paid call.
+        # If the envelope breaks, stop before spending on six identical failures.
+        first = areas.pop(0)
+        collect(first, search(first))
+    with ThreadPoolExecutor(max_workers=len(areas)) as pool:
+        for area, response in zip(areas, pool.map(search, areas)):
+            collect(area, response)
     if not reports:
         return None
 
