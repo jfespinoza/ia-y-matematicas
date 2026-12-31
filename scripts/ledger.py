@@ -12,12 +12,11 @@ import time
 import zipfile
 
 from core import active, history, instant, now, require, slot, stamp
+from consumo import WEB, charge, receipt, reconcile
 from research import LIMITS, RateLimited, Reject, request, workflow
 
 REPO = "jfespinoza/ia-y-matematicas"
 BUILD = Path("build")
-# Tarifa por herramienta web, con texto Standard.
-WEB = 10_000
 
 
 def encode(data):
@@ -37,28 +36,6 @@ def unseal(policy, blob):
 
 def digest(policy):
     return hashlib.sha256(encode(policy)).hexdigest()
-
-
-def charge(result, stage, area):
-    usage = result["usage"]
-    inp, out = usage["input_tokens"], usage["output_tokens"]
-    require(type(inp) is int and type(out) is int and 0 < inp <= 922000 and 0 < out <= LIMITS[stage][0])
-    searches = [i["action"] for i in result["output"] if i["type"] == "web_search_call"]
-    require(len(searches) <= LIMITS[stage][1])
-    details = usage.get("input_tokens_details") or {}
-    reads, writes = details.get("cached_tokens", 0), details.get("cache_write_tokens", 0)
-    reads, writes = reads or 0, writes or 0
-    require(0 <= reads <= inp and 0 <= writes <= inp - reads)
-    require(not (details.get("cache_write_tokens_details") or {}).get("ttl_12h_tokens", 0))
-    # La cota trata toda la entrada como escritura de caché. No se descuentan aciertos.
-    rate = (20, 60) if inp > 272000 else (10, 40)
-    amount = inp * rate[0] + out * rate[1] + WEB * len(searches)
-    unit = 16 if inp > 272000 else 8
-    measured = (unit * (inp - reads - writes) + (unit * reads + 19) // 20
-                + writes * rate[0] + out * rate[1] + WEB * len(searches))
-    citations = [a for i in result["output"] if i["type"] == "message"
-                 for p in i["content"] for a in p.get("annotations", []) if a["type"] == "url_citation"]
-    return dict(etapa=stage, area=area, uso=usage, consultas=searches, citas=citations, cargo=amount, estimacion=measured)
 
 
 def policy_from(env):
@@ -144,7 +121,8 @@ def load_previous(policy, number, past=()):
                     primera=None, historial=[], verificado=policy["verificado"], pendiente=0,
                     techo=policy["presupuesto"])
     require(number > policy["inicio"])
-    return complete(recover_initial(policy, closure(policy, number-1)), past)
+    return reconcile(complete(recover_initial(policy, closure(policy, number-1)), past),
+                     os.environ.get("CONCILIACION_EDITORIAL"))
 
 
 def authorize(policy, dt, auto):
@@ -223,9 +201,15 @@ class Meter:
             require(sum(self.inflight.values()) + self.total() + forecast <= self.state["pendiente"])
             self.inflight[tag] = forecast
         start = time.monotonic()
+        captured = dict(uso={}, consultas=[], citas=[])
+        point = "transporte"
         try:
             result = self.transport(self.key, body)
-            event = charge(result, stage, area)
+            point = "recepcion"
+            captured.update(uso=result.get("usage") or {})
+            captured = receipt(result)
+            point = "medicion"
+            event = charge(result, stage, area, captured)
             event["calidad"] = "recibida"
         except RateLimited:
             event = dict(etapa=stage, area=area, uso={}, consultas=[], citas=[], cargo=0,
@@ -233,8 +217,9 @@ class Meter:
         except Exception as exc:
             # Sin una respuesta contabilizable no se libera la reserva ni se reenvía.
             with self.lock:
-                self.events.append(dict(etapa=stage, area=area, intento=len(previous)+1, uso={}, error=getattr(exc,"reason_code",type(exc).__name__),
-                                        consultas=[], citas=[], cargo=0, estimacion=0, calidad="incierta",
+                self.events.append(dict(etapa=stage, area=area, intento=len(previous)+1, **captured,
+                                        error=getattr(exc,"reason_code",type(exc).__name__), punto=point,
+                                        cargo=0, estimacion=0, calidad="incierta",
                                         inicio=stamp(dt), segundos=round(time.monotonic()-start, 3)))
             raise
         event.update(intento=len(previous)+1, inicio=stamp(dt), segundos=round(time.monotonic()-start, 3))
@@ -262,8 +247,8 @@ def settle(state, meter, quality, doc=None):
     state["gastado"] += meter.total()
     if not meter.inflight and meter.total() <= state["pendiente"]:
         state["pendiente"] = 0
-    rows = [{**{k:v for k,v in e.items() if k not in ("consultas","citas")},
-             "web":len(e["consultas"]), "referencias":len(e["citas"])} for e in meter.events]
+    rows = [{**{k:v for k,v in e.items() if k not in ("consultas","citas","texto","respuesta")},
+             "web":e.get("web",len(e["consultas"])), "referencias":len(e["citas"])} for e in meter.events]
     state["historial"].append(dict(id=state["ventana"]["id"], run=state["run"], ventana=state["ventana"],
         inicio=state["inicio"], fin=state["fin"], calidad=quality, intentos=rows,
         comprometido=state["pendiente"], estimacion=state["estimacion"], cargo=state["importe"],

@@ -92,3 +92,13 @@ El destino debe ser nuevo y ajeno al repositorio. El programa solicita una lectu
 ### Retrasos al iniciar un turno
 
 Si el ejecutor se asigna después de cerrar la ventana solicitada, se registra la omisión en el cierre cifrado. Se conserva el intervalo no cubierto hasta la primera publicación válida. Un disparo tardío del calendario y un despacho manual para el mismo turno no pueden reservar dos veces. El historial conserva los turnos ya investigados y sus costes. La recuperación inicial comprueba además la revisión del control, la hora de la solicitud, la hora de cierre y la ausencia de actividad antes de reconstruir una ventana anterior. No modifica el artefacto original.
+
+### Medición y conciliación excepcional
+
+Cada respuesta aporta los totales de entrada y salida, el desglose de caché y razonamiento que entregue el servicio, el tiempo y las acciones web. Una apertura de página o una búsqueda dentro de ella se conserva en el registro de acciones y se distingue de una búsqueda facturable. El límite solicitado al proveedor se mantiene en la petición. No se descarta una respuesta por el mero número de marcadores de actividad devueltos. Se aplica la tarifa de escritura de caché correspondiente a la duración reportada. Ante un desglose incoherente con totales válidos se usa la cota más conservadora, identificada en el registro. Sin totales válidos se conserva la reserva.
+
+El cierre cifrado conserva las consultas, anotaciones y texto final para diagnóstico, sin cadenas de razonamiento. El informe por turno excluye textos, direcciones y respuestas. Ante una incidencia distingue conexión, recepción y medición. Una consulta ambigua nunca se reintenta automáticamente.
+
+Para un lote inicial de siete investigaciones fallidas por validación, sin otras etapas, el operador puede aportar un cotejo privado mediante CONCILIACION_EDITORIAL. Se comprueban serie, turno, ejecución, intentos, sumas de tokens, tarifas y coincidencia del importe al centavo. Solo procede si la consola permite aislar ese lote completo en contexto corto y sin escritura de larga duración. El informe muestra el total conciliado sin atribuir cifras inexistentes a las áreas. El ajuste queda incorporado una vez al siguiente cierre, manteniendo el original y el bloqueo de duplicados. Cualquier otro cargo incierto sigue requiriendo revisión. Esta vía no modifica el techo, la vigencia ni las credenciales.
+
+Véanse la [medición de caché](https://developers.openai.com/api/docs/guides/prompt-caching/) y los [tipos de acción web](https://developers.openai.com/api/docs/guides/tools-web-search/).

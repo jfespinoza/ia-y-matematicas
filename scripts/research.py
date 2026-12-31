@@ -109,7 +109,7 @@ def extract(result, stage):
             require(item["type"] == "reasoning")
     text = "\n".join(parts).strip()
     limit = LIMITS[stage][1]
-    require(text and len(tools) <= limit and (not limit or tools))
+    require(text and bool(tools) == bool(limit))
     if not limit:
         return json.loads(text), []
     require(annotations or (stage == "buscar" and text == "SIN_HALLAZGOS")

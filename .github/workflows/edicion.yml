@@ -45,6 +45,7 @@ jobs:
         env:
           CONTROL_EDITORIAL: ${{ secrets.CONTROL_EDITORIAL }}
           PERIODO_EDITORIAL: ${{ secrets.PERIODO_EDITORIAL }}
+          CONCILIACION_EDITORIAL: ${{ secrets.CONCILIACION_EDITORIAL }}
           GH_TOKEN: ${{ github.token }}
         run: /usr/bin/python3 scripts/ledger.py reserve
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

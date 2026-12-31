@@ -33,6 +33,7 @@ jobs:
           MODO: piloto
           CONTROL_EDITORIAL: ${{ secrets.CONTROL_EDITORIAL }}
           PERIODO_EDITORIAL: ${{ secrets.PERIODO_EDITORIAL }}
+          CONCILIACION_EDITORIAL: ${{ secrets.CONCILIACION_EDITORIAL }}
           GH_TOKEN: ${{ github.token }}
           RECEPTOR: ${{ inputs.receptor }}
         run: /usr/bin/python3 scripts/informe.py

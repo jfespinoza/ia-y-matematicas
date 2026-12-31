@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey, X2
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from core import history, instant, now, require, stamp
+from consumo import reconcile
 from ledger import REPO, api, closure, complete, encode, finished, policy_from, recover_initial, seal
 
 CONTEXT = (REPO + "/informe/1").encode()
@@ -87,16 +88,28 @@ def report(state, dt):
               "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     groups = defaultdict(Counter)
     for r in state["historial"]:
+        if "conciliacion" in r:
+            c = r["conciliacion"]
+            u = c["uso"]
+            a = u["input_tokens_details"]
+            groups["Investigaciones conciliadas en conjunto"].update(
+                n=len(r["intentos"]), inp=u["input_tokens"], out=u["output_tokens"],
+                cache=a["cached_tokens"], writes=a["cache_write_tokens"],
+                sin_desglose=1, web=c["web"], usd=r["estimacion"],
+                seconds=sum(e["segundos"] for e in r["intentos"]))
+            continue
         for e in r["intentos"]:
+            if e["calidad"] == "incierta":
+                continue
             u = e["uso"]
             a = u.get("input_tokens_details") or {}
             b = u.get("output_tokens_details") or {}
             groups[e["area"] or e["etapa"]].update(n=1, retry=int(e["intento"]>1), inp=u.get("input_tokens",0),
-                cache=a.get("cached_tokens",0), writes=a.get("cache_write_tokens",0), out=u.get("output_tokens",0),
-                reasoning=b.get("reasoning_tokens",0), web=e["web"], seconds=e["segundos"], usd=e["estimacion"])
+                cache=a.get("cached_tokens") or 0, writes=a.get("cache_write_tokens") or 0, out=u.get("output_tokens",0),
+                reasoning=b.get("reasoning_tokens") or 0, web=e["web"], seconds=e["segundos"], usd=e["estimacion"])
     for k,g in sorted(groups.items()):
         lines.append(f"| {k} | {g['n']} | {g['retry']} | {g['inp']} | {g['cache']} | {g['writes']} | "
-                     f"{g['out']} | {g['reasoning']} | {g['web']} | {g['seconds']:.1f} | {g['usd']/1e6:.5f} |")
+                     f"{g['out']} | {g['reasoning'] if not g['sin_desglose'] else 's/d'} | {g['web']} | {g['seconds']:.1f} | {g['usd']/1e6:.5f} |")
     lines += ["", "El razonamiento ya está incluido en la salida. Los tiempos por petición se superponen. "
               "Los detalles de caché ausentes equivalen a cero informado.", "", "## Registro por turno", "",
               "| Turno | Resultado editorial | Publicación | Notas | Intentos | USD estimado | USD conservador |",
@@ -104,6 +117,12 @@ def report(state, dt):
     for r in state["historial"]:
         lines.append(f"| {r['id']} | {r['calidad']} | {r.get('publicada') or 'Sin confirmar'} | "
                      f"{r['noticias']} | {len(r['intentos'])} | {r['estimacion']/1e6:.5f} | {r['cargo']/1e6:.5f} |")
+    for r in state["historial"]:
+        if "conciliacion" in r:
+            lines += ["", f"{r['id']} · La consola del proyecto indicó "
+                      f"{r['conciliacion']['consola']/1e6:.2f} USD al centavo. "
+                      "Solo hay datos agregados. No se atribuyen importes por área ni tokens de razonamiento. "
+                      "El número de búsquedas se dedujo del cargo web. El ajuste no habilita repetir el turno."]
     lines += ["", "## Ajustes que conviene evaluar", ""]
     if groups:
         name = max(groups, key=lambda k:groups[k]["usd"])
@@ -136,6 +155,7 @@ def generate():
     latest = max(runs, key=lambda r:r["run_number"])
     require(latest["status"] == "completed")
     state = complete(recover_initial(policy, closure(policy,latest["run_number"])), history())
+    reconcile(state, env.get("CONCILIACION_EDITORIAL"))
     value = report(state, now())
     receiver = env.get("RECEPTOR")
     if receiver:
