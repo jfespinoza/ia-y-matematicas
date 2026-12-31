@@ -180,10 +180,12 @@ class Meter:
         self.events, self.inflight, self.lock = [], {}, threading.Lock()
         self.pilot = policy["modo"] == "piloto"
 
-    def mark(self, stage, area, quality):
+    def mark(self, stage, area, quality, reason=None):
         with self.lock:
             row = next(e for e in reversed(self.events) if (e["etapa"],e["area"])==(stage,area))
             row["calidad"] = quality
+            if reason:
+                row["motivo_validacion"] = reason
 
     def __call__(self, stage, area, body):
         tag = (stage, area)
