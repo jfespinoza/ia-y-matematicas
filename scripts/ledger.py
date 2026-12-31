@@ -315,7 +315,10 @@ def run(action, turn):
     meter = Meter(policy, state, env["OPENAI_API_KEY"], auto)
     doc, quality = None, "fallo"
     try:
-        doc = workflow(state["ventana"], past, meter)
+        from indices import FICHERO, within
+        entries = within(json.loads(FICHERO.read_text()), state["ventana"]) if FICHERO.exists() else {}
+        state["anuncios"] = {k:v["anuncio"] for k,v in entries.items()}
+        doc = workflow(state["ventana"], past, meter, entries=entries)
         quality = "aprobada" if doc else "sin_novedades"
     except Reject:
         quality = "rechazada"

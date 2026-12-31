@@ -85,6 +85,12 @@ def identity(url):
     return host + path + ("?" + query if query else "")
 
 
+def first_arxiv(url):
+    p = urlsplit(safe_url(url))
+    return p.hostname in {"arxiv.org","www.arxiv.org","export.arxiv.org"} and bool(
+        re.fullmatch(r"/(?:abs|html|pdf)/\d{4}\.\d{4,5}(?:v1)?(?:\.pdf)?/?",p.path))
+
+
 def words(s):
     return re.findall(r"\S+", s)
 
@@ -150,7 +156,7 @@ def validate(d, previous=()):
     used, titles = set(), set()
     brief = long = 0
     for a in d["articulos"]:
-        require(set(a) == {"area", "tipo", "titulo", "resumen", "analisis", "fecha", "refs", "huella",
+        require(set(a) - {"origen_fecha"} == {"area", "tipo", "titulo", "resumen", "analisis", "fecha", "refs", "huella",
                            "formula", "pasos", "pie"})
         require(a["area"] in AREAS and a["tipo"] in KINDS)
         clean(a["titulo"], 140)
@@ -160,6 +166,8 @@ def validate(d, previous=()):
         refs = a["refs"]
         require(isinstance(refs, list) and refs and len(set(refs)) == len(refs) and set(refs) <= sources.keys())
         primary = identity(sources[refs[0]]["url"])
+        if "origen_fecha" in a:
+            require(a["origen_fecha"] == "arxiv_rss" and first_arxiv(sources[refs[0]]["url"]))
         require(primary not in earlier, "Fuente principal repetida")
         earlier.add(primary)
         require(re.fullmatch("[a-z0-9-]{5,110}", a["huella"]) and a["huella"] not in seen)

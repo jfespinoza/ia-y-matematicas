@@ -32,7 +32,7 @@ def fetch(url, size):
         conn.close()
 
 
-def verify(url, robots, get=fetch):
+def verify(url, robots, get=fetch, size=16384):
     for _ in range(6):
         host = urlsplit(safe_url(url)).hostname
         if host not in robots:
@@ -40,18 +40,29 @@ def verify(url, robots, get=fetch):
             require(status in (200, 404, 410) and len(body) <= 512000)
             policy = RobotFileParser()
             policy.parse(body.decode(errors="ignore").splitlines() if status == 200 else [])
-            robots[host] = policy
-        require(robots[host].can_fetch(AGENT, url))
-        status, location, data = get(url, 16384)
-        if status in (502, 503, 504):
-            time.sleep(3)
-            status, location, data = get(url, 16384)
+            delay = policy.crawl_delay(AGENT) or 0
+            rate = policy.request_rate(AGENT)
+            if rate:
+                delay = max(delay, rate.seconds / max(rate.requests, 1))
+            require(delay <= 120)
+            robots[host] = (policy, delay, time.monotonic())
+        policy, delay, last = robots[host]
+        require(policy.can_fetch(AGENT, url))
+        for attempt in range(2):
+            pause = max(3 if attempt else 0, delay - (time.monotonic() - last))
+            if pause:
+                time.sleep(pause)
+            status, location, data = get(url, size)
+            last = time.monotonic()
+            robots[host] = (policy, delay, last)
+            if status not in (502, 503, 504):
+                break
         if status in (301, 302, 303, 307, 308) and location:
             url = urljoin(url, location)
             continue
         require(status == 200 and data.strip() and not any(s in data.lower() for s in (
             b"<title>just a moment", b"<title>access denied", b"<title>sign in", b"<title>captcha")))
-        return
+        return data
     raise ValueError("Demasiadas redirecciones")
 
 

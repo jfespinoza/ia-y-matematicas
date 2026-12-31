@@ -49,6 +49,7 @@ def method():
 <section><h2>Selección y contraste</h2>
 <p>Siete búsquedas independientes rastrean fuentes públicas. Se da prioridad a artículos, preprints, actas, pruebas formales y repositorios. Una entrada de blog, un video o una conversación pública pueden aportar contexto y crítica. La relevancia depende de los argumentos y la evidencia disponible.</p>
 <p>Se distingue entre anuncios, preprints, artículos publicados, hipótesis, validaciones experimentales, demostraciones verificadas y opiniones. Los resultados numéricos se interpretan dentro de las condiciones del experimento. Una prueba formal requiere evidencia de verificación y correspondencia con el enunciado.</p>
+<p>Cuando se indica "Anuncio en arXiv", la fecha corresponde al anuncio oficial de una publicación nueva en el <a href="https://info.arxiv.org/help/rss_specifications.html">registro RSS de arXiv</a>. El envío del manuscrito puede ser anterior. La fecha del anuncio no acredita revisión por pares.</p>
 <p>La IA asiste en la búsqueda, selección, escritura y revisión crítica en una sesión independiente. El sistema comprueba estructura, fechas, referencias y fórmulas. Pueden persistir errores. Las referencias directas permiten contrastar cada nota con las fuentes.</p></section>
 <section><h2>Calendario y lectura</h2>
 <p>Los cortes habituales son a las 04:30 y 16:30 en Hermosillo. Las ediciones AM y PM se prevén para las 06:00 y 18:00 de lunes a viernes. La del lunes por la mañana incluye el fin de semana desde el corte del viernes por la tarde.</p>
@@ -105,6 +106,9 @@ def issue(d, front=False):
         title = h(a["titulo"])
         body += f'<li><a href="#nota-{i}">{title}</a>. {h(a["resumen"])} {cites}</li>'
         details += f'<section id="nota-{i}"><span class="tag">{AREAS[a["area"]][0]} · {a["tipo"]}</span><h3>{title}</h3>'
+        if a.get("origen_fecha") == "arxiv_rss":
+            date = a["fecha"][:10]
+            details += f'<p class="meta">Anuncio en arXiv · {date} según el RSS oficial · <a href="metodo.html">Criterio de fecha</a></p>'
         details += "".join(f"<p>{h(p)}</p>" for p in a["analisis"])
         if a["formula"]:
             details += '<div class="formula">\\[' + h(a["formula"]) + '\\]</div>'

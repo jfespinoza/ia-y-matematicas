@@ -4,7 +4,8 @@ from http.client import HTTPSConnection
 import json
 import time
 
-from core import AREAS, KINDS, ROOT, source_title, identity, now, require, safe_url, stamp, validate
+from indices import leads, within
+from core import AREAS, KINDS, ROOT, source_title, first_arxiv, identity, now, require, safe_url, stamp, validate
 
 MODEL = "gpt-6.3-astra"
 PROMPTS = ROOT / "prompts"
@@ -121,7 +122,8 @@ class Reject(ValueError):
     """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
 
 
-def workflow(window, past, call, clock=now, wait=time.sleep):
+def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
+    entries = within(entries or {}, window)
     earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
     pilot = getattr(call, "pilot", False)
     mark = getattr(call, "mark", lambda *args: None)
@@ -160,7 +162,11 @@ def workflow(window, past, call, clock=now, wait=time.sleep):
         return text, refs
 
     def search(area):
-        return run("buscar", dict(**window, area=AREAS[area], recientes=earlier[-30:]), research, area)
+        data = dict(**window, area=AREAS[area], recientes=earlier[-30:])
+        hints = leads(entries, area)
+        if hints:
+            data["anuncios_arxiv"] = hints
+        return run("buscar", data, research, area)
 
     catalog, ids, reports = {}, {}, {}
     with ThreadPoolExecutor(max_workers=len(AREAS)) as pool:
@@ -176,6 +182,9 @@ def workflow(window, past, call, clock=now, wait=time.sleep):
     if not reports:
         return None
 
+    announcements = {k: entries[identity(f["url"])]["anuncio"] for k,f in catalog.items()
+                     if first_arxiv(f["url"]) and identity(f["url"]) in entries}
+
     def select(parsed, _):
         from core import instant
         notes = parsed["notas"]
@@ -185,6 +194,11 @@ def workflow(window, past, call, clock=now, wait=time.sleep):
         for note in notes:
             require(note["refs"] and note["area"] in reports and set(note["refs"]) <= catalog.keys())
             require(note["refs"][0] in reports[note["area"]]["anotaciones"])
+            source = note["refs"][0]
+            if source in announcements:
+                # Fecha editorial explícita del registro RSS vinculada a la URL anotada.
+                note["fecha"] = announcements[source]
+                note["origen_fecha"] = "arxiv_rss"
             require(instant(window["desde"]) < instant(note["fecha"]) <= instant(window["corte"]))
             url = identity(catalog[note["refs"][0]]["url"])
             require(url not in primary and note["huella"] not in fingerprints)
@@ -192,7 +206,7 @@ def workflow(window, past, call, clock=now, wait=time.sleep):
             fingerprints.add(note["huella"])
         return notes
 
-    material = dict(**window, anteriores=earlier, expedientes=reports)
+    material = dict(**window, anteriores=earlier, expedientes=reports, anuncios_arxiv=announcements)
     notes = run("elegir", material, select)
     if not notes:
         return None
@@ -205,6 +219,8 @@ def workflow(window, past, call, clock=now, wait=time.sleep):
         for note, article in zip(notes, draft["articulos"]):
             require(article["huella"] == note["huella"])
             article.update({k: note[k] for k in ("area", "tipo", "fecha", "refs")})
+            if "origen_fecha" in note:
+                article["origen_fecha"] = note["origen_fecha"]
         doc = dict(**window, **draft, fuentes=refs, cerrada=stamp(clock()), correcciones=[])
         validate(doc, past)
         return doc
