@@ -96,6 +96,12 @@ def clean(s, cap=5000):
     return s
 
 
+def source_title(title):
+    # Se escapa como texto en el HTML. No ejecutar los comandos TeX de un título.
+    clean(title.replace(chr(92), " "), 400)
+    return title
+
+
 def formula(tex):
     if not tex:
         require(tex == "")
@@ -137,7 +143,7 @@ def validate(d, previous=()):
     require(isinstance(sources, dict) and sources and isinstance(d["articulos"], list) and d["articulos"])
     for ident, ref in sources.items():
         require(re.fullmatch("F[1-9][0-9]*", ident) and set(ref) == {"titulo", "url"})
-        clean(ref["titulo"], 400)
+        source_title(ref["titulo"])
         safe_url(ref["url"])
     seen = {a["huella"] for old in previous for a in old["articulos"]}
     earlier = {identity(old["fuentes"][a["refs"][0]]["url"]) for old in previous for a in old["articulos"]}

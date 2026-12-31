@@ -11,7 +11,7 @@ import threading
 import time
 import zipfile
 
-from core import active, history, instant, now, require, stamp
+from core import active, history, instant, now, require, slot, stamp
 from research import LIMITS, RateLimited, Reject, request, workflow
 
 REPO = "jfespinoza/ia-y-matematicas"
@@ -47,6 +47,7 @@ def charge(result, stage, area):
     require(len(searches) <= LIMITS[stage][1])
     details = usage.get("input_tokens_details") or {}
     reads, writes = details.get("cached_tokens", 0), details.get("cache_write_tokens", 0)
+    reads, writes = reads or 0, writes or 0
     require(0 <= reads <= inp and 0 <= writes <= inp - reads)
     require(not (details.get("cache_write_tokens_details") or {}).get("ttl_12h_tokens", 0))
     # La cota trata toda la entrada como escritura de caché. No se descuentan aciertos.
@@ -106,13 +107,44 @@ def complete(data, past, get=api):
     return data
 
 
+def recover_initial(policy, record, get=api):
+    """Reconstruye el primer intervalo omitido solo si se prueba que no hubo gasto."""
+    if record.get("bloqueo") != "control" or record["n"] != policy["inicio"]:
+        return record
+    if record["control"] != digest(policy) or any(record.get(k) for k in
+            ("gastado", "pendiente", "turnos", "historial", "registro", "inconclusas")):
+        return record
+    meta = json.loads(get(f"runs/{record['run']}"))
+    if meta["event"] != "workflow_dispatch" or meta["conclusion"] != "failure":
+        return record
+    queued, actual = instant(meta["created_at"]), instant(record["fin"])
+    if queued.date() != actual.date() or queued.weekday() >= 5:
+        return record
+    # Antes del corte PM la única ventana hábil era AM.
+    am = slot(queued, "AM")
+    if not instant(am["corte"]) <= queued < instant(slot(queued, "PM")["corte"]) <= actual:
+        return record
+    prior = load_previous(policy,policy["inicio"])
+    try:
+        reserve(policy, prior, record["n"], "AM", actual, False, [])
+    except ValueError as exc:
+        if str(exc) != "Turno cerrado":
+            return record
+    else:
+        return record
+    reserve(policy, prior, record["n"], "PM", actual, False, [])
+    return dict(record, desde_pendiente=am["desde"], motivo="turno_cerrado",
+                omisiones=[dict(n=record["n"], id=am["id"], hora=record["fin"],
+                                motivo="turno_cerrado", sin_consumo=True)])
+
+
 def load_previous(policy, number, past=()):
     if number == policy["inicio"]:
         return dict(n=number-1, serie=number, control=digest(policy), gastado=0, turnos=[],
                     primera=None, historial=[], verificado=policy["verificado"], pendiente=0,
                     techo=policy["presupuesto"])
     require(number > policy["inicio"])
-    return complete(closure(policy, number-1), past)
+    return complete(recover_initial(policy, closure(policy, number-1)), past)
 
 
 def authorize(policy, dt, auto):
@@ -140,15 +172,20 @@ def reserve(policy, prev, number, turn, dt, auto, past):
     require(policy["modo"] != "piloto" or not finished(prev, dt))
     window = active(dt, turn)
     if past:
-        require(instant(past[-1]["corte"]) < instant(window["corte"]))
+        require(instant(past[-1]["corte"]) < instant(window["corte"]), "Turno procesado")
         window["desde"] = past[-1]["corte"]
-    require(window["id"] not in prev["turnos"])
+    else:
+        # Arranque sin edición publicada. Conservar también intervalos sin selección.
+        carry = prev.get("desde_pendiente") or prev.get("ventana", {}).get("desde")
+        if carry and instant(carry) < instant(window["desde"]):
+            window["desde"] = carry
+    require(window["id"] not in prev["turnos"], "Turno procesado")
     room = min(policy["presupuesto"], policy["promocional"] - policy["margen"])
     require(0 <= prev["gastado"] <= room - policy["reserva"])
     return dict(n=number, control=digest(policy), serie=policy["inicio"], gastado=prev["gastado"],
                 techo=prev["techo"], verificado=policy["verificado"], ventana=window,
                 turnos=prev["turnos"]+[window["id"]], pendiente=policy["reserva"], inicio=stamp(dt),
-                primera=prev["primera"], historial=prev["historial"])
+                primera=prev["primera"], historial=prev["historial"], omisiones=prev.get("omisiones", []))
 
 
 def projection(stage, body):
@@ -193,10 +230,10 @@ class Meter:
         except RateLimited:
             event = dict(etapa=stage, area=area, uso={}, consultas=[], citas=[], cargo=0,
                          estimacion=0, calidad="429")
-        except Exception:
+        except Exception as exc:
             # Sin una respuesta contabilizable no se libera la reserva ni se reenvía.
             with self.lock:
-                self.events.append(dict(etapa=stage, area=area, intento=len(previous)+1, uso={},
+                self.events.append(dict(etapa=stage, area=area, intento=len(previous)+1, uso={}, error=getattr(exc,"reason_code",type(exc).__name__),
                                         consultas=[], citas=[], cargo=0, estimacion=0, calidad="incierta",
                                         inicio=stamp(dt), segundos=round(time.monotonic()-start, 3)))
             raise
@@ -220,12 +257,14 @@ def settle(state, meter, quality, doc=None):
     state["estimacion"] = sum(e["estimacion"] for e in meter.events)
     state["inconclusas"] = list(meter.inflight)
     state["calidad"] = quality
+    if doc and quality == "aprobada" and not meter.inflight and meter.total() <= state["pendiente"]:
+        state["revisada"] = doc
     state["gastado"] += meter.total()
     if not meter.inflight and meter.total() <= state["pendiente"]:
         state["pendiente"] = 0
     rows = [{**{k:v for k,v in e.items() if k not in ("consultas","citas")},
              "web":len(e["consultas"]), "referencias":len(e["citas"])} for e in meter.events]
-    state["historial"].append(dict(id=state["ventana"]["id"], run=state["run"],
+    state["historial"].append(dict(id=state["ventana"]["id"], run=state["run"], ventana=state["ventana"],
         inicio=state["inicio"], fin=state["fin"], calidad=quality, intentos=rows,
         comprometido=state["pendiente"], estimacion=state["estimacion"], cargo=state["importe"],
         noticias=len(doc["articulos"]) if doc else 0, publicada=None))
@@ -233,8 +272,21 @@ def settle(state, meter, quality, doc=None):
 
 def freeze(prev, number, run_id, reason):
     # Registro sin llamadas. Nunca libra una reserva, ni altera el presupuesto o el reloj.
-    record = {k:v for k,v in prev.items() if k not in ("ventana","registro","inconclusas")}
+    record = {k:v for k,v in prev.items() if k not in ("ventana","registro","inconclusas","revisada")}
+    if "ventana" in prev:
+        record.setdefault("desde_pendiente", prev["ventana"]["desde"])
     record.update(n=number, run=run_id, fin=stamp(now()), bloqueo=reason)
+    return record
+
+
+def skip(prev, number, run_id, turn, dt, reason):
+    record = freeze(prev, number, run_id, reason)
+    entry = dict(n=number, hora=stamp(dt), motivo=reason, sin_consumo=True, id=f"{dt.date()}-{turn}")
+    record["omisiones"] = prev.get("omisiones", []) + [entry]
+    if reason == "turno_cerrado" and dt.weekday() < 5:
+        window = slot(dt, turn)
+        if instant(window["corte"]) <= dt:
+            record.setdefault("desde_pendiente", window["desde"])
     return record
 
 
@@ -254,13 +306,18 @@ def run(action, turn):
         done = policy["modo"] == "piloto" and finished(prev, now())
         try:
             state = reserve(policy, prev, number, turn, now(), auto, past)
-        except ValueError:
-            reason = "fin" if done else "control"
-            (BUILD / "cierre.bin").write_bytes(seal(policy, freeze(prev, number, run_id, reason)))
+        except ValueError as exc:
+            reason = {"Turno cerrado":"turno_cerrado", "Turno procesado":"duplicado",
+                      "Fuera de día hábil":"fin_de_semana"}.get(str(exc), "control")
             if done:
-                print("Periodo de observación completado.")
+                reason = "fin"
+            (BUILD / "cierre.bin").write_bytes(seal(policy, skip(prev, number, run_id, turn, now(), reason)))
+            if reason != "control":
+                print("Sin solicitudes. El turno ya terminó, se procesó o está fuera de calendario.")
                 return
             raise
+        if prev.get("motivo") == "turno_cerrado":
+            print("Cierre anterior verificado. Turno vencido sin solicitudes. Se recupera la cobertura.")
         if now() > instant(policy["verificado"]) + timedelta(days=5):
             print("::warning::Revisar en privado la vigencia del control.")
         state["run"] = run_id

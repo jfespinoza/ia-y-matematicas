@@ -4,7 +4,7 @@ from http.client import HTTPSConnection
 import json
 import time
 
-from core import AREAS, KINDS, ROOT, clean, identity, now, require, safe_url, stamp, validate
+from core import AREAS, KINDS, ROOT, source_title, identity, now, require, safe_url, stamp, validate
 
 MODEL = "gpt-6.3-astra"
 PROMPTS = ROOT / "prompts"
@@ -48,20 +48,42 @@ class RateLimited(Exception):
     """429 explícito antes de procesar la solicitud."""
 
 
+class ServiceError(Exception):
+    """Solo se identifica el estado HTTP y una categoría, jamás el texto de error."""
+    def __init__(self, status, detail):
+        code = str(detail.get("code",""))
+        if code not in {"invalid_api_key","model_not_found","insufficient_quota","insufficient_permissions",
+                        "unsupported_parameter","invalid_value","invalid_request_error","unsupported_value",
+                        "rate_limit_exceeded","context_length_exceeded","invalid_json_schema"}:
+            code = "sin_clasificar"
+        self.reason_code = f"http_{status}_{code}"
+        super().__init__(self.reason_code)
+
+
 def request(key, body):
     conn = HTTPSConnection("api.openai.com", timeout=780)
     try:
         conn.request("POST", "/v1/responses", json.dumps(body).encode(),
                      {"Content-Type": "application/json", "Authorization": "Bearer " + key})
         response = conn.getresponse()
-        if response.status == 429:
-            err = json.loads(response.read(64000)).get("error", {})
-            if err.get("code") == "rate_limit_exceeded":
+        if response.status != 200:
+            try:
+                err = json.loads(response.read(64000)).get("error", {})
+            except (ValueError, AttributeError):
+                err = {}
+            if response.status == 429 and err.get("code") == "rate_limit_exceeded":
                 raise RateLimited()
-        require(response.status == 200, "Error de servicio")
+            raise ServiceError(response.status, err)
         return json.loads(response.read(12_000_000))
     finally:
         conn.close()
+
+
+def citation(annotation):
+    url = safe_url(annotation["url"])
+    title = " ".join(annotation["title"].split())
+    title = title.translate(str.maketrans({"“":'"', "”":'"', "‘":"'", "’":"'", "«":'"', "»":'"'}))
+    return {"url":url, "titulo":source_title(title)}
 
 
 def extract(result, stage):
@@ -78,8 +100,11 @@ def extract(result, stage):
                 parts.append(part["text"])
                 for a in part.get("annotations", []):
                     if a["type"] == "url_citation":
-                        annotations.append({"url": safe_url(a["url"]), "titulo": clean(
-                            " ".join(a["title"].replace("“", '"').replace("”", '"').split()), 400)})
+                        try:
+                            annotations.append(citation(a))
+                        except (KeyError, ValueError, TypeError, AttributeError):
+                            # Se descarta solo la fuente que no se puede publicar.
+                            continue
         else:
             require(item["type"] == "reasoning")
     text = "\n".join(parts).strip()

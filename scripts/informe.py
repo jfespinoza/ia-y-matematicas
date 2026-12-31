@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey, X2
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from core import history, instant, now, require, stamp
-from ledger import REPO, api, closure, complete, encode, finished, policy_from, seal
+from ledger import REPO, api, closure, complete, encode, finished, policy_from, recover_initial, seal
 
 CONTEXT = (REPO + "/informe/1").encode()
 
@@ -117,6 +117,10 @@ def report(state, dt):
               "", f"Intentos con consumo incierto {sum(e['calidad']=='incierta' for r in state['historial'] for e in r['intentos'])}. "
               f"Control pendiente de conciliación {'sí' if state.get('pendiente') else 'no'}.",
               "Los datos adjuntos permiten auditar solicitudes, tiempos y costes sin incluir claves, textos de fuentes ni saldo."]
+    if state.get("omisiones"):
+        lines += ["", "## Turnos omitidos antes de investigar", ""]
+        for r in state["omisiones"]:
+            lines.append(f"- {r['id']} · {r['hora']} · {r['motivo']} · sin llamadas")
     return {"informe":"\n".join(lines)+"\n", "turnos":state["historial"], "final":terminal}
 
 
@@ -131,7 +135,7 @@ def generate():
         return
     latest = max(runs, key=lambda r:r["run_number"])
     require(latest["status"] == "completed")
-    state = complete(closure(policy,latest["run_number"]), history())
+    state = complete(recover_initial(policy, closure(policy,latest["run_number"])), history())
     value = report(state, now())
     receiver = env.get("RECEPTOR")
     if receiver:

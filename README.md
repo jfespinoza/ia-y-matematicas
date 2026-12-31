@@ -88,3 +88,7 @@ El destino debe ser nuevo y ajeno al repositorio. El programa solicita una lectu
 - [Anotaciones y consultas web](https://developers.openai.com/api/docs/guides/tools-web-search/)
 - [Tarifas](https://developers.openai.com/api/docs/pricing/)
 - [Programación de Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+### Retrasos al iniciar un turno
+
+Si el ejecutor se asigna después de cerrar la ventana solicitada, se registra la omisión en el cierre cifrado. Se conserva el intervalo no cubierto hasta la primera publicación válida. Un disparo tardío del calendario y un despacho manual para el mismo turno no pueden reservar dos veces. El historial conserva los turnos ya investigados y sus costes. La recuperación inicial comprueba además la revisión del control, la hora de la solicitud, la hora de cierre y la ausencia de actividad antes de reconstruir una ventana anterior. No modifica el artefacto original.
