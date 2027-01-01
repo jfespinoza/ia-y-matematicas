@@ -1,0 +1,233 @@
+{
+  "articulos": [
+    {
+      "analisis": [
+        "Una perturbación pequeña puede modificar discontinuamente los números de Betti multigraduados calculados sobre una cuadrícula fija. Ziqin Feng, Alice Wachira y Guo-Wei Wei proponen promediar los resultados correspondientes a distintas traslaciones.",
+        "En cuadrículas producto finitas, el promedio de cualquier descriptor acotado e invariante por isomorfismos es Lipschitz respecto de la distancia de presentaciones de orden uno, bajo densidades marginales de traslación acotadas.",
+        "Para una retícula completa de paso s y traslación uniforme, las constantes en variación total son 2/s en grado cero, independientemente del número de parámetros, y a lo sumo 4/s en cualquier grado para dos parámetros. Bajo el umbral que garantiza la minimalidad de la resolución muestreada, la convergencia en distancia de Wasserstein de orden uno es lineal en s.",
+        "En MUTAG, con 188 grafos moleculares, la exactitud agregada para las segundas sicigias del grafo de ángulos pasó del 91,52 % al 92,46 %. El experimento no demuestra una ventaja predictiva general. Además, las constantes de estabilidad aumentan al refinar la retícula."
+      ],
+      "area": "tda",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "",
+      "huella": "persistencia-multiparametrica-estabilidad-traslaciones-aleatorias",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Trasladar aleatoriamente la cuadrícula",
+        "Calcular los descriptores discretizados",
+        "Promediar por grado de resolución",
+        "Acotar la sensibilidad a perturbaciones"
+      ],
+      "pie": "El promedio reduce la dependencia de la posición de la cuadrícula. Las garantías para grados superiores dependen del número de parámetros.",
+      "refs": [
+        "F50"
+      ],
+      "resumen": "Feng, Wachira y Wei obtienen garantías de estabilidad al promediar descriptores topológicos sobre traslaciones aleatorias de una cuadrícula. Las cotas distinguen grados de resolución.",
+      "tipo": "Preprint",
+      "titulo": "Cuadrículas aleatorias para estabilizar la persistencia multiparamétrica"
+    },
+    {
+      "analisis": [
+        "Nikolaj N. Lundbye, Rasmus S. Davidsen y Christian Hirsch estudian conjuntos convexos compactos aleatorios cuyos centros siguen un proceso de Poisson homogéneo. Cada conjunto tiene un instante de llegada y una duración de actividad. La persistencia en zigzag permite seguir la topología cuando desaparecen elementos.",
+        "Al crecer la ventana espacial Wₙ, los números de Betti centrados y normalizados convergen conjuntamente a un campo gaussiano centrado G, con trayectorias continuas casi seguramente. En la fórmula, s y t son parámetros temporales y p es un grado homológico entre cero y la dimensión espacial menos uno.",
+        "La convergencia funcional se establece en la topología de Skorokhod y exige un horizonte subcrítico con decaimiento exponencial de las conexiones espaciotemporales largas.",
+        "En micrografías de silicio negro, una retícula cuadrada perturbada ofreció el mejor ajuste entre los modelos examinados. El repositorio contiene simulaciones y datos numéricos, pero no las imágenes originales. Los autores declaran asistencia de IA en lemas, argumentos y programación, así como revisión propia. No consta reproducción independiente integral."
+      ],
+      "area": "tda",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "\\frac{\\beta^{\\mathrm{zz}}_{p,n}(s,t)-\\mathbb{E}[\\beta^{\\mathrm{zz}}_{p,n}(s,t)]}{\\sqrt{|W_n|}}\\Longrightarrow G(s,t)",
+      "huella": "teorema-central-limite-funcional-persistencia-zigzag",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F52",
+        "F54"
+      ],
+      "resumen": "Lundbye, Davidsen y Hirsch presentan un teorema central del límite funcional para números de Betti persistentes de modelos booleanos dinámicos en régimen subcrítico.",
+      "tipo": "Preprint",
+      "titulo": "Un límite gaussiano para la persistencia en zigzag"
+    },
+    {
+      "analisis": [
+        "Peter Reinhard Hansen compara el eliptopo de las matrices de correlación de Pearson con el politopo de corte, que caracteriza las matrices de Kendall realizables mediante distribuciones con marginales continuas.",
+        "Si Rₙ es el cociente entre los volúmenes del politopo y el eliptopo en dimensión n, la prepublicación establece que la fracción excluida decrece más rápidamente que cualquier potencia inversa de n. En la fórmula, α es cualquier número real positivo.",
+        "En cambio, la proporción realizable mediante cópulas gaussianas converge a cero. La diferencia muestra hasta qué punto una familia paramétrica puede restringir las estructuras de dependencia disponibles.",
+        "La afirmación utiliza el volumen de Lebesgue en las coordenadas fuera de la diagonal. No describe necesariamente matrices generadas mediante otros mecanismos aleatorios. Las estimaciones de Monte Carlo complementan la demostración propuesta, pero no la sustituyen. Permanecen abiertas la localización exacta del mínimo del cociente y la tasa asintótica precisa del volumen excluido."
+      ],
+      "area": "datos",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "1-R_n=o(n^{-\\alpha})",
+      "huella": "politopo-corte-eliptopo-correlaciones-kendall-pearson",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F2"
+      ],
+      "resumen": "Hansen sostiene que la proporción de matrices de correlación realizables mediante Kendall converge a uno en dimensión alta, con un comportamiento radicalmente distinto para las cópulas gaussianas.",
+      "tipo": "Preprint",
+      "titulo": "Casi todo el eliptopo admitiría correlaciones de Kendall"
+    },
+    {
+      "analisis": [
+        "Un grafo es Ramsey-minimal para un clique de tamaño s con q colores si toda coloración de sus aristas contiene ese clique monocromático y ningún subgrafo propio conserva la propiedad. El parámetro de la fórmula es el menor grado mínimo entre tales grafos.",
+        "Lachlan Dunn y Anita Liebenau obtienen el orden de crecimiento indicado para cada s fijo de al menos tres, cuando q tiende a infinito. El resultado resolvería una conjetura de Fox, Grinshpun, Person, Szabó y Liebenau.",
+        "La herramienta central es un empaquetamiento de grafos de Erdős-Rogers sobre los mismos vértices y sin aristas compartidas. Cada grafo evita el clique de tamaño s, pero contiene uno de tamaño s menos uno en todo subconjunto suficientemente grande.",
+        "Para triángulos, los coeficientes asintóticos de las cotas inferior y superior son, respectivamente, 1/4 y 8/3. La prepublicación determina el orden de magnitud, no la constante principal exacta."
+      ],
+      "area": "grafos",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "s_q(K_s)=\\Theta(q^2\\log q),\\qquad q\\to\\infty",
+      "huella": "ramsey-minimales-grado-minimo-orden-cuadratico-logaritmico",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F17"
+      ],
+      "resumen": "Dunn y Liebenau presentan una solución a una conjetura sobre el menor grado mínimo de grafos Ramsey-minimales para cliques de tamaño fijo y un número creciente de colores.",
+      "tipo": "Preprint",
+      "titulo": "El crecimiento del grado mínimo en grafos Ramsey-minimales"
+    },
+    {
+      "analisis": [
+        "Hao Lin y Wenling Zhou abordan una pregunta de Reiher, Rödl y Schacht. El problema consiste en determinar cuánta densidad uniforme puede mantenerse sin introducir un hipergrafo completo de t vértices cuyas aristas son ternas.",
+        "La uniformidad exige una condición de densidad en todos los subconjuntos de vértices de tamaño lineal, no únicamente en el conjunto completo. Por ello, la expresión propuesta para la densidad uniforme no resuelve el problema clásico de Turán.",
+        "Los autores caracterizan las paletas ponderadas extremales, estructuras que codifican las configuraciones permitidas, y obtienen estabilidad asintótica. La demostración combina un lema de inmersión para paletas con particiones, concentración y el lema local de Lovász.",
+        "La fórmula identifica el valor exacto para todo t suficientemente grande. El alcance de la prepublicación no permite extenderla automáticamente a cada entero desde cuatro en adelante."
+      ],
+      "area": "grafos",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "\\pi_{\\mathrm{unif}}(K_t^{(3)})=1-\\frac{1}{t-2}",
+      "huella": "turan-densidad-uniforme-cliques-hipergrafos-tres-uniformes",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F19"
+      ],
+      "resumen": "Lin y Zhou proponen una fórmula exacta para la densidad uniforme de Turán de hipergrafos completos 3-uniformes de tamaño suficientemente grande, junto con un resultado de estabilidad.",
+      "tipo": "Preprint",
+      "titulo": "La densidad uniforme de Turán para cliques grandes"
+    },
+    {
+      "analisis": [
+        "Para la ecuación generalizada de Korteweg-de Vries focalizante de la fórmula, u representa la solución, x la posición y t el tiempo. Jun Wang establece dispersión en ambas direcciones temporales por debajo de la masa del estado fundamental Q.",
+        "Hasta una cantidad positiva suficientemente pequeña por encima de M(Q), Wang obtiene una clasificación mediante dispersión o resolución en un solitón y una onda libre de Airy. El argumento combina monotonía localizada, compacidad, rigidez y estimaciones dispersivas.",
+        "Por otra parte, Fan Xu, Bo Yang y Lei Zhang construyen datos reales de Schwartz, de media cero y masa igual a la raíz cuadrada de 6/5 multiplicada por M(Q). La solución es global hacia el futuro y acotada en H¹, pero no admite resolución fuerte en L² mediante una onda libre y un número finito de perfiles fijos, ni siquiera sobre subsucesiones temporales.",
+        "El contraejemplo concentra progresivamente la masa espectral alrededor de dos frecuencias. Los resultados no se contradicen: corresponden a regímenes distintos y dejan abierta la ubicación del umbral óptimo."
+      ],
+      "area": "mat",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "u_t+\\partial_x(u_{xx}+u^5)=0",
+      "huella": "gkdv-critica-resolucion-solitones-y-contraejemplo",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F47",
+        "F48"
+      ],
+      "resumen": "Dos prepublicaciones describen regímenes distintos de la ecuación gKdV crítica: dispersión y clasificación cerca de la masa fundamental, frente a un contraejemplo de masa superior.",
+      "tipo": "Preprint",
+      "titulo": "Alcance y límites de la resolución en solitones para gKdV"
+    },
+    {
+      "analisis": [
+        "Zonghan Li y Zhiheng Zhang estudian valores p independientes condicionados a una fuente común de aleatoriedad. Para las hipótesis nulas verdaderas exigen distribuciones condicionales idénticas y distribuciones marginales uniformes.",
+        "Con m contrastes, al menos dos hipótesis nulas verdaderas y nivel nominal q, la máxima tasa esperada de falsos descubrimientos supera estrictamente el valor bajo independencia ordinaria. También queda estrictamente por debajo de ese valor multiplicado por la suma de los primeros m recíprocos enteros.",
+        "Para dos contrastes, ambos correspondientes a hipótesis nulas verdaderas, y un nivel del 5 %, el máximo alcanza 29/390, aproximadamente el 7,44 %. Es un caso extremo alcanzable, no una predicción para cualquier aplicación con calibración compartida.",
+        "La prepublicación ofrece construcciones extremales, soluciones exactas para varios casos y aproximaciones numéricas con error controlado. El resultado distingue la independencia condicional de las condiciones adicionales de dependencia positiva que pueden restablecer la garantía habitual."
+      ],
+      "area": "datos",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "",
+      "huella": "benjamini-hochberg-fdr-cotas-independencia-condicional",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Fuente común de aleatoriedad",
+        "Independencia al condicionar a esa fuente",
+        "Dependencia posible sin condicionar",
+        "Inflación posible de los falsos descubrimientos"
+      ],
+      "pie": "La independencia condicional por sí sola no garantiza el control nominal de la tasa esperada de falsos descubrimientos.",
+      "refs": [
+        "F4"
+      ],
+      "resumen": "Li y Zhang determinan cotas extremales alcanzables para Benjamini-Hochberg cuando los contrastes comparten una fuente de aleatoriedad y se cumplen condiciones adicionales sobre las hipótesis nulas.",
+      "tipo": "Preprint",
+      "titulo": "Falsos descubrimientos bajo independencia condicional"
+    },
+    {
+      "analisis": [
+        "En este juego, dos participantes reclaman alternativamente aristas libres y gana quien completa primero una copia del grafo objetivo. Jiangdong Ai y Xin Yan presentan una estrategia explícita del segundo jugador que permite evitar la victoria del primero.",
+        "La familia de objetivos se obtiene del grafo bipartito completo con partes de tamaños 2 y t más uno, añadiendo t menos dos aristas pendientes a uno de los vértices de la parte menor. El resultado comprende todos los enteros t de al menos cuatro.",
+        "El avance respecto de un trabajo anterior de Ai, Yan, Gao y Xu consiste en prescindir de dos tableros infinitos disjuntos. Ahora basta un único grafo completo numerable.",
+        "En un tablero completo finito de n vértices, con n al menos seis veces t, el primer jugador necesita como mínimo n menos tres movimientos para forzar la victoria. El manuscrito permite revisar la estrategia por casos, pero no establece la misma conclusión para t = 3."
+      ],
+      "area": "grafos",
+      "fecha": "2026-12-31T00:00:00-05:00",
+      "formula": "",
+      "huella": "ramsey-juegos-fuertes-empate-grafo-completo-infinito",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F15"
+      ],
+      "resumen": "Ai y Yan presentan objetivos finitos para los que el juego fuerte de Ramsey sobre un grafo completo numerable termina en empate bajo juego óptimo.",
+      "tipo": "Preprint",
+      "titulo": "Empate en juegos fuertes de Ramsey sobre un único tablero infinito"
+    }
+  ],
+  "cerrada": "2026-12-31T22:41:03-07:00",
+  "correcciones": [],
+  "corte": "2026-12-31T04:30:00-07:00",
+  "desde": "2026-12-29T16:30:00-07:00",
+  "fuentes": {
+    "F15": {
+      "titulo": "[2612.48438] Drawing strong Ramsey games on an infinite complete graph",
+      "url": "https://arxiv.org/abs/2612.48438"
+    },
+    "F17": {
+      "titulo": "[2612.48123] Packing Erdős-Rogers graphs and a conjecture on Ramsey-minimal graphs",
+      "url": "https://arxiv.org/abs/2612.48123"
+    },
+    "F19": {
+      "titulo": "[2612.48543] The uniform Turán density of large cliques",
+      "url": "https://arxiv.org/abs/2612.48543"
+    },
+    "F2": {
+      "titulo": "[2612.47577] The Cut Polytope Inside the Elliptope: The Geometry of Kendall and Pearson Correlation Matrices",
+      "url": "https://arxiv.org/abs/2612.47577"
+    },
+    "F4": {
+      "titulo": "[2612.48850] Sharp false discovery rate bounds for the Benjamini--Hochberg procedure under conditional independence",
+      "url": "https://arxiv.org/abs/2612.48850"
+    },
+    "F47": {
+      "titulo": "[2612.47839] Failure of strong soliton resolution for the focusing mass-critical gKdV equation",
+      "url": "https://arxiv.org/abs/2612.47839"
+    },
+    "F48": {
+      "titulo": "[2612.48745] Scattering and soliton resolution for the L^2-critical gKdV equation below and near the ground-state mass",
+      "url": "https://arxiv.org/abs/2612.48745"
+    },
+    "F50": {
+      "titulo": "[2612.47414] Stability of Discretized Multiparameter Persistence under Random Grid Translations",
+      "url": "https://arxiv.org/abs/2612.47414"
+    },
+    "F52": {
+      "titulo": "[2612.48979] Functional CLT for zigzag persistent Betti numbers in dynamic Boolean models",
+      "url": "https://arxiv.org/abs/2612.48979"
+    },
+    "F54": {
+      "titulo": "GitHub - Statolaj/clt-dynamic-boolean: Python code accompanying the paper \"Functional CLT for zigzag persistent Betti numbers in dynamic Boolean models\" by Lundbye, Davidsen and Hirsch. Includes simulation studies and statistical analysis of black silicon microscopy images. · GitHub",
+      "url": "https://github.com/Statolaj/clt-dynamic-boolean"
+    }
+  },
+  "id": "2026-12-31-AM",
+  "recuperada": true,
+  "titulo": "Cuadrículas aleatorias para estabilizar la persistencia multiparamétrica"
+}
