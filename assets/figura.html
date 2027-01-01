@@ -1,16 +1,15 @@
-<figure aria-labelledby="titulo-fig">
-<div class="row"><span class="label" id="titulo-fig">Geometría interactiva</span><span id="valor">r = 1.15</span></div>
-<svg viewBox="0 0 350 207" width="375" height="222" role="img" aria-label="Cuatro vértices de un cuadrado de lado uno. El control modifica las aristas y las caras.">
-<defs><pattern id="puntos" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#95b6a6"/></pattern></defs>
-<rect x="0" y="0" width="350" height="207" fill="url(#puntos)"/>
-<g transform="translate(175 103) rotate(14)">
-<g stroke="#00675f" stroke-width="3">
-<path data-lado="100" d="M-70 -70H70V70H-70Z" fill="none"/>
-<g data-lado="141.421356" style="display:none"><rect x="-70" y="-70" width="140" height="140" fill="#93cdba"/><path d="M-70 -70L70 70M-70 70L70 -70"/></g>
-</g>
-<g fill="#a04326" stroke="#fafaf6" stroke-width="3"><circle cx="-70" cy="-70" r="8"/><circle cx="70" cy="-70" r="8"/><circle cx="-70" cy="70" r="8"/><circle cx="70" cy="70" r="8"/></g></g>
-</svg>
-<div class="controls"><label for="radio">Umbral</label><input type="range" id="radio" min="60" max="165" value="115" step="1"></div>
-<strong id="estado" aria-live="polite">Un ciclo sin rellenar</strong>
-<figcaption>Complejo de Vietoris–Rips de un cuadrado de lado 1. Un conjunto de vértices forma un símplice si todas sus distancias son a lo sumo r. Al alcanzar √2 aparece el 3-símplice, aquí en proyección.</figcaption>
+<figure class="cech" aria-labelledby="titulo-fig">
+<div class="cech-top"><h2 id="titulo-fig">Complejo de Čech</h2><button type="button" id="pausa">Pausar</button></div>
+<canvas id="nube" width="1040" height="590" role="img" aria-describedby="explicacion" aria-label="Nube de 42 puntos en movimiento con aristas y caras triangulares."></canvas>
+<div class="escala">
+<label for="radio">Radio</label><input id="radio" type="range" min="0" max="46" step="0.5" value="28"><output for="radio" id="valor">28</output>
+</div>
+<div class="geometria"><label><input id="discos" type="checkbox" checked> Ver discos</label><button id="reiniciar" type="button">Reiniciar</button></div>
+<dl id="estado" aria-label="Invariantes y recuentos del complejo">
+<div><dt>Aristas</dt><dd id="aristas"></dd></div>
+<div><dt>Triángulos</dt><dd id="caras"></dd></div>
+<div><dt>Componentes</dt><dd id="b0"></dd></div>
+<div><dt>Ciclos β₁</dt><dd id="b1"></dd></div>
+</dl>
+<figcaption id="explicacion">Cada punto es el centro de un disco cerrado de radio <i>r</i>. Dos discos que se tocan o se solapan crean una arista. Tres con un punto común forman una cara. Se muestra el 2-esqueleto. <span>β₁ cuenta ciclos independientes módulo las fronteras, con coeficientes en 𝔽₂.</span></figcaption>
 </figure>

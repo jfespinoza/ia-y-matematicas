@@ -179,6 +179,24 @@ def report(state, dt):
     return {"informe":"\n".join(lines)+"\n", "turnos":state["historial"], "final":terminal}
 
 
+def editorial_diagnostics(state):
+    elements = []
+    if state.get("ventana") and state.get("historial") and not state["historial"][-1].get("publicada"):
+        for e in state.get("registro", []):
+            if e["etapa"] in ("redactar","elegir") and e.get("estado") == "completed":
+                try:
+                    draft = json.loads(e.get("texto",""))
+                except ValueError:
+                    continue
+                if isinstance(draft,dict):
+                    elements.append({k:draft[k] for k in ("titulo","articulos","notas") if k in draft})
+            if e["etapa"] == "revisar" and e.get("estado") == "completed":
+                elements.append(dict(dictamen=e.get("texto","")[:16000]))
+        if state.get("revisada"):
+            elements.append(dict(aprobada=state["revisada"]))
+    return elements
+
+
 def generate():
     env = os.environ
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
@@ -196,6 +214,10 @@ def generate():
     receiver = env.get("RECEPTOR")
     if receiver:
         require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and env["GITHUB_ACTOR"]=="jfespinoza")
+        if env.get("DIAGNOSTICO") == "true":
+            # Solo el propietario obtiene su propio borrador fallido bajo cifrado efímero.
+            # Excluye pesquisas, respuestas HTTP, credenciales, datos de facturación y razonamiento.
+            value["diagnostico"] = editorial_diagnostics(state)
         data = pack(base64.b64decode(receiver,validate=True),value)
     else:
         data = seal(policy,value)

@@ -20,18 +20,6 @@ if (one("#buscar")) {
   one("#limpiar").onclick = () => { fields.forEach(f => f.value = ""); filter(); };
   filter();
 }
-if (one("#radio")) {
-  const slider = one("#radio");
-  const draw = () => {
-    const r = Number(slider.value);
-    all("[data-lado]").forEach(e => e.style.display = r >= Number(e.dataset.lado) ? "" : "none");
-    one("#estado").textContent = r < 100 ? "Cuatro componentes" :
-      r < Math.sqrt(20000) ? "Un ciclo sin rellenar" : "Complejo contráctil";
-    one("#valor").textContent = "r = " + (r / 100).toFixed(2);
-  };
-  slider.oninput = draw;
-  draw();
-}
 if (one(".formula")) {
   window.MathJax = {
     tex: { packages: ["base", "ams", "noundefined"], maxBuffer: 2048 },

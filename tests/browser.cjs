@@ -1,3 +1,4 @@
+require("./cech.cjs");
 const {chromium} = require("playwright-core");
 const assert = require("node:assert/strict");
 const {pathToFileURL} = require("node:url");
@@ -21,13 +22,32 @@ const path = require("node:path");
         if (process.env.CAPTURES) await page.screenshot({path:path.join(process.env.CAPTURES,name+width+".png"),fullPage:true});
       }
       await page.goto(base + (remote ? "" : "index.html"));
+      await page.evaluate(()=>document.fonts.ready);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll("body,h1,h2,nav,p,footer,button,label,select,input")].every(el=>getComputedStyle(el).fontFamily.startsWith("Palatino"))));
       if (await page.locator("#radio").count()) {
+        const button=page.locator("#pausa"), slide=page.locator("#radio");
+        assert.equal(await button.innerText(),"Pausar");
+        await button.click();
+        assert.equal(await button.innerText(),"Animar");
         await check("portada");
-        await page.locator("#radio").press("End");
-        assert.match(await page.locator("#estado").innerText(),/contráctil/);
-        await page.locator("#radio").press("Home");
-        assert.match(await page.locator("#estado").innerText(),/Cuatro/);
-      } else {
+        await slide.press("Home");
+        assert.equal(await page.locator("#b0").innerText(),"42");
+        assert.equal(await page.locator("#b1").innerText(),"0");
+        assert.equal(await page.locator("#aristas").innerText(),"0");
+        await slide.press("End");
+        assert.ok(Number(await page.locator("#caras").innerText())>0);
+        await page.locator("#discos").uncheck();
+        await page.locator("#reiniciar").click();
+        assert.equal(await slide.inputValue(),"28");
+        assert.equal(await page.locator("#b1").innerText(),"10");
+        await page.locator("#nube").scrollIntoViewIfNeeded();
+        const before=await page.locator("canvas").evaluate(c=>c.toDataURL());
+        await button.click();
+        await page.waitForFunction(img=>document.querySelector("canvas").toDataURL()!==img,before,{timeout:5000});
+        await button.click();
+      }
+      if (await page.locator("article").count()) {
+        if(sample) assert.equal(await page.locator(".turnos a").count(),2);
         await page.locator("a[href='#analisis']").click();
         if (await page.locator(".formula").count()) {
           await page.waitForSelector(".formula mjx-container svg", {timeout:7000});
@@ -40,6 +60,7 @@ const path = require("node:path");
       }
       await page.getByRole("link",{name:"Archivo",exact:true}).click();
       await check("archivo");
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll("select,input,button")].every(el=>getComputedStyle(el).fontFamily.startsWith("Palatino"))));
       if (sample) {
         await page.fill("#buscar","filtracion");
         assert.equal(await page.locator(".entrada:visible").count(),2);

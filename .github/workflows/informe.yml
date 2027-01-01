@@ -8,6 +8,10 @@ on:
       receptor:
         description: Clave pública efímera para recuperar el informe
         type: string
+      diagnostico:
+        description: Incluir en la lectura cifrada los campos de edición fallidos
+        type: boolean
+        default: false
       solicitud:
         description: Identificador de solicitud
         type: string
@@ -35,6 +39,7 @@ jobs:
           PERIODO_EDITORIAL: ${{ secrets.PERIODO_EDITORIAL }}
           CONCILIACION_EDITORIAL: ${{ secrets.CONCILIACION_EDITORIAL }}
           GH_TOKEN: ${{ github.token }}
+          DIAGNOSTICO: ${{ inputs.diagnostico || false }}
           RECEPTOR: ${{ inputs.receptor }}
         run: /usr/bin/python3 scripts/informe.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -31,15 +31,19 @@ def layout(name, body):
 <a href="metodo.html#correcciones">Aviso de correcciones</a></footer>"""
 
 
-def welcome():
+def areas_section():
     areas = "".join(f'<div><h3><b>0{i}</b>{h(t)}</h3><p>{h(p)}</p></div>'
                     for i, (t, p) in enumerate(AREAS.values(), 1))
+    return f'<section id="areas"><h2>Siete áreas de investigación</h2><div class="areas">{areas}</div></section>'
+
+
+def welcome():
     return f"""<div class="portada"><div><span class="tag">Boletín científico · En preparación</span>
 <h1>Matemáticas en tiempos de IA</h1>
 <p class="lead">Un espacio para seguir nuevos resultados, examinar sus demostraciones y entender cómo cambia la práctica matemática.</p>
 <p>La primera edición aún no se ha publicado. Los horarios previstos son las 06:00 y las 18:00, de lunes a viernes, hora de Hermosillo.</p>
 <a class="action" href="metodo.html">Cómo se elabora el boletín →</a></div>{FIGURE}</div>
-<section><h2>Siete áreas de investigación</h2><div class="areas">{areas}</div></section>"""
+{areas_section()}"""
 
 
 def method():
@@ -56,6 +60,8 @@ def method():
 <p>El resumen se dimensiona para cinco minutos y el análisis para otros veinticinco, a unas 170 palabras por minuto. El tiempo real varía con la dificultad. Se omiten temas sin novedades suficientes. Si falla una comprobación, sigue disponible la última edición publicada.</p></section>
 <section id="correcciones"><h2>Correcciones</h2>
 <p>Para señalar una errata, <a href="https://github.com/jfespinoza/ia-y-matematicas/issues/new">abre un aviso público</a> con el enlace permanente, el pasaje y una fuente comprobable. Evita datos privados. Los cambios sustantivos se registran con fecha en la edición afectada.</p>
+<p>La simulación representa el complejo de Čech de una nube móvil. Las partículas responden a la separación, alineación y cohesión con sus vecinas. Dos discos se cortan si la distancia entre centros no excede el doble del radio. Para una cara triangular se compara el radio del menor disco que contiene los tres centros con el radio elegido. Los solapamientos por parejas pueden dejar un hueco. La simulación calcula los dos primeros números de Betti sobre el cuerpo de dos elementos.</p>
+<p>El texto emplea Palatino. Cuando el dispositivo carece de esa familia se usa la versión local de TeX Gyre Pagella, distribuida con su <a href="pagella/GUST-FONT-LICENSE.txt">licencia GUST</a>.</p>
 <p>Los esquemas son de elaboración propia. Las fórmulas se presentan con MathJax 3.2.2, distribuido bajo <a href="LICENSE-MathJax.txt">licencia Apache 2.0</a>. El <a href="https://github.com/jfespinoza/ia-y-matematicas">código del boletín</a> está disponible en GitHub.</p></section></div>"""
 
 
@@ -88,7 +94,19 @@ def diagram(a):
             f'</ol><figcaption>{h(a["pie"])} · Elaboración propia</figcaption></figure>')
 
 
-def issue(d, front=False):
+def turn_links(d, editions):
+    links = []
+    for entry in editions:
+        if entry["id"][:10] == d["id"][:10]:
+            active = ' aria-current="page"' if entry["id"] == d["id"] else ""
+            turn = entry["id"][-2:]
+            links.append(f'<a href="{entry["id"]}.html"{active}>Edición {turn}</a>')
+    if len(links) < 2:
+        return ""
+    return '<div class="turnos" role="group" aria-label="Turnos del día">' + "".join(links) + '</div>'
+
+
+def issue(d, front=False, editions=()):
     brief, depth = validate(d)
     sources = d["fuentes"]
     numbers = {k: i for i, k in enumerate(sources, 1)}
@@ -98,10 +116,14 @@ def issue(d, front=False):
     top = "Última edición · " if front else ""
     if d.get("recuperada"):
         top += "Edición recuperada · "
-    body = f"""<article><span class="tag">{top}{label(d)}</span><h1>{h(d['titulo'])}</h1>
+    heading = f"""{turn_links(d, editions)}<span class="tag">{top}{label(d)}</span><h1>{h(d['titulo'])}</h1>
 <p class="meta">Cierre editorial a las {closed} · Hermosillo<br>Fuentes del {start} al {end}
-<br><a href="{d['id']}.html">Enlace permanente</a> · <a href="#analisis">Ir al análisis</a> · <a href="#fuentes">Fuentes</a></p>
-<section><span class="label">{ceil(brief/170)} min de lectura</span><h2>Resumen ejecutivo</h2><ol>"""
+<br><a href="{d['id']}.html">Enlace permanente</a> · <a href="#analisis">Ir al análisis</a> · <a href="#fuentes">Fuentes</a></p>"""
+    if front:
+        body = f'<div class="portada frente"><div>{heading}<a href="#resumen" class="action">Leer el resumen ↓</a></div>{FIGURE}</div><article>'
+    else:
+        body = f"<article>{heading}"
+    body += f'<section id="resumen"><span class="label">{ceil(brief/170)} min de lectura</span><h2>Resumen ejecutivo</h2><ol>'
     details = ""
     for i, a in enumerate(d["articulos"], 1):
         cites = " ".join(f'<sup><a href="#ref-{r}" aria-label="Fuente {numbers[r]}">[{numbers[r]}]</a></sup>' for r in a["refs"])
@@ -157,11 +179,11 @@ def check(folder):
 
 
 def build(docs, dest):
-    pages = {"index": issue(docs[-1], True) if docs else welcome(),
+    pages = {"index": issue(docs[-1], True, docs) + areas_section() if docs else welcome(),
              "archivo": archive(docs), "metodo": method()}
     for i, d in enumerate(docs):
         validate(d, docs[:i])
-        pages[d["id"]] = issue(d)
+        pages[d["id"]] = issue(d, editions=docs)
     dest.parent.mkdir(parents=True, exist_ok=True)
     require(not dest.exists(), "El destino ya existe")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -173,7 +195,8 @@ def build(docs, dest):
             (tmp / (name + ".qmd")).write_text(qmd)
         subprocess.run(["quarto", "render"], check=True, cwd=tmp, env={**os.environ, "XDG_CACHE_HOME": str(tmp.resolve() / ".cache")})
         web = tmp / "web"
-        for asset in ("lector.js", "estilo.css", "simbolo.svg"):
+        shutil.copytree(VENDOR / "pagella", web / "pagella")
+        for asset in ("lector.js", "cech.js", "estilo.css", "simbolo.svg"):
             shutil.copy(ASSETS / asset, web)
         shutil.copy(VENDOR / "LICENSE-MathJax.txt", web)
         mathjax = gzip.decompress((VENDOR / "tex-svg.js.gz").read_bytes())
