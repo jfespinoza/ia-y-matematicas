@@ -1,0 +1,322 @@
+{
+  "articulos": [
+    {
+      "analisis": [
+        "Para ciclos de longitudes enteras m y n, con m al menos tres y no superior a n, los autores sostienen que el mínimo número de cruces de su producto cartesiano en el plano es (m−2)n.",
+        "Ya se conocía un dibujo que alcanza esa cantidad. Faltaba demostrar que ningún dibujo podía mejorarla en todo el intervalo de parámetros, incluidas las cuadrículas toroidales aproximadamente cuadradas.",
+        "La prepublicación introduce un ensamblaje cíclico de grafos y estudia arcos disjuntos entre ciclos que delimitan una misma región. Los autores argumentan que un contraejemplo mínimo reuniría las condiciones necesarias para imponer la cota inferior.",
+        "El lema de ensamblaje cíclico de la tercera sección concentra la principal novedad de la prueba y merece especial atención en una revisión independiente."
+      ],
+      "area": "grafos",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "",
+      "huella": "harary-kainen-schwenk-numero-cruces-producto-dos-ciclos",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F17"
+      ],
+      "resumen": "Zhangdong Ouyang, Yuanqiu Huang y Jing Wang presentan una demostración de la fórmula conjeturada en 1973 por Harary, Kainen y Schwenk.",
+      "tipo": "Preprint",
+      "titulo": "El número de cruces del producto de dos ciclos"
+    },
+    {
+      "analisis": [
+        "La conjetura relacionaba la homología de Khovanov–Rozansky de enlaces algebraicos con polinomios de pesos de esquemas de Hilbert puntuales anidados. Su estudia la singularidad plana parametrizada por u que se indica abajo.",
+        "En grado de Hochschild cero, al evaluar en t igual a uno, el coeficiente del enlace supera al geométrico en al menos 58 140 para toda colongitud r de 2118 en adelante. El ejemplo también contradice una conjetura de Kivinen y Trinh.",
+        "La discrepancia afecta al refinamiento graduado, no a la identidad anterior de características de Euler. La prepublicación desarrolla el argumento geométrico y los cálculos auxiliares, pendientes de evaluación independiente.",
+        "Su atribuye a Haoran Zhu la identificación asistida por IA de dos familias candidatas. Su simplificó el ejemplo, desarrolló la prueba y empleó IA para examinar argumentos y redactar el manuscrito."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "x=u^{32},\\qquad y=u^{56}+u^{115}",
+      "huella": "oblomkov-rasmussen-shende-contraejemplo-homologia-enlaces-algebraicos",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Corte de una trenza a lo largo de ocho hebras",
+        "Intersección de dimensión esperada 31",
+        "Identificación de una componente de dimensión 32",
+        "Al menos 29 070 clases impares obtenidas por dualidad"
+      ],
+      "pie": "Cada clase impar identificada aporta dos unidades a la discrepancia entre los coeficientes. La diferencia de dimensiones proporciona el punto de partida del argumento.",
+      "refs": [
+        "F35"
+      ],
+      "resumen": "Tao Su encuentra una discrepancia de al menos 58 140 entre los coeficientes de dos invariantes que la correspondencia graduada identificaba.",
+      "tipo": "Preprint",
+      "titulo": "Una singularidad contradice la conjetura de Oblomkov–Rasmussen–Shende"
+    },
+    {
+      "analisis": [
+        "En una pseudovariedad débil orientable K de dimensión d más uno, los autores minimizan el coste combinado de modificar una cadena entera z de dimensión d y emplear una cadena de relleno π de dimensión d más uno.",
+        "En la expresión, el operador de frontera actúa sobre π y las normas ponderadas emplean pesos enteros no negativos c y α. La entrada z no tiene que ser un ciclo. La formulación comprende representantes homólogos óptimos y la norma plana simplicial.",
+        "La reducción permite utilizar algoritmos de redes y recuperar cadenas óptimas. Los autores comunican coincidencia entre programación entera, relajación lineal y circulación de coste mínimo en 2760 instancias de dimensiones uno a cuatro.",
+        "Esa concordancia respalda la implementación, pero no demuestra una mejora de velocidad. El equipo no implementó los algoritmos de flujo de tiempo casi lineal."
+      ],
+      "area": "tda",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "\\min_{\\pi\\in C_{d+1}(K;\\mathbb{Z})}\\left(\\lVert z-\\partial\\pi\\rVert_c+\\lVert\\pi\\rVert_\\alpha\\right)",
+      "huella": "homologia-optima-entera-codimension-uno-circulacion-coste-minimo",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Cadena entera y costes de modificación y relleno",
+        "Grafo dual aumentado con un nodo adicional",
+        "Circulación de coste mínimo",
+        "Recuperación mediante potenciales y costes reducidos"
+      ],
+      "pie": "La correspondencia convierte la optimización de cadenas en un problema de redes bajo las hipótesis de orientabilidad e incidencia del complejo.",
+      "refs": [
+        "F9"
+      ],
+      "resumen": "Bala Krishnamoorthy, Kostiantyn Lyman y Amber Thrall reducen dos problemas de codimensión uno sobre pseudovariedades débiles orientables a circulaciones en redes.",
+      "tipo": "Preprint",
+      "titulo": "La optimización homológica entera se traduce en flujos de coste mínimo"
+    },
+    {
+      "analisis": [
+        "En lugar de asignar un número únicamente a cada etapa, los autores estudian la categoría simplicial de la aplicación estructural entre dos etapas cualesquiera ordenadas de una filtración. El resultado es un perfil numérico definido sobre intervalos.",
+        "Para torres X e Y de complejos simpliciales finitos, la distancia de erosión entre los perfiles de categoría persistente no supera la distancia de intercalación simplicial entre las torres. La prepublicación establece también la desigualdad correspondiente para la complejidad topológica.",
+        "La construcción utiliza aplicaciones simpliciales y contigüidad, con lo que incorpora información de homotopía fuerte sin pasar a realizaciones geométricas. No equivale a calcular la categoría ordinaria de estas realizaciones.",
+        "Las cotas combinatorias y los ejemplos ilustran el invariante, pero todavía queda por establecer su eficiencia en filtraciones de tamaño práctico."
+      ],
+      "area": "tda",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "d_E(\\mathrm{pscat}_X,\\mathrm{pscat}_Y)\\leq d_I^{\\mathrm{simp}}(X,Y)",
+      "huella": "categoria-lusternik-schnirelmann-simplicial-persistente-estabilidad",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F2"
+      ],
+      "resumen": "Navnath Daundkar y Priyavrat Deshpande extienden la categoría de Lusternik–Schnirelmann y la complejidad topológica simpliciales al estudio de filtraciones.",
+      "tipo": "Preprint",
+      "titulo": "Una categoría simplicial persistente con garantía de estabilidad"
+    },
+    {
+      "analisis": [
+        "Los autores consideran superficies hiperbólicas cerradas X de género g distribuidas según la medida de probabilidad de Weil–Petersson. Denotan por N el número de valores propios del laplaciano estrictamente positivos y no superiores a un cuarto, contados con multiplicidad.",
+        "La prepublicación calcula el límite de la esperanza de ese recuento. Como la probabilidad de encontrar al menos uno de esos valores propios no supera la esperanza, se obtiene la proporción anunciada para todo género suficientemente grande.",
+        "La demostración aplica la fórmula de trazas de Selberg y estima sumas con signo sobre geodésicas cerradas. Los autores declaran asistencia de ChatGPT en parte sustancial del argumento y de Codex en comprobaciones parciales y preparación del texto.",
+        "La coincidencia del límite con un primer momento de matrices aleatorias no establece la convergencia de toda la estadística espectral. El 83 % es una cota inferior, no una probabilidad límite exacta."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "\\lim_{g\\to\\infty}\\mathbb{E}[N_X]=\\frac{5}{36}+\\frac{\\sqrt{3}}{18\\pi}",
+      "huella": "superficies-hiperbolicas-ramanujan-genero-grande-medida-weil-petersson",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Recuento de valores propios pequeños",
+        "Cálculo asintótico de su esperanza",
+        "Cota para la probabilidad de que exista alguno",
+        "Cota inferior para la proporción de superficies de Ramanujan"
+      ],
+      "pie": "El primer momento basta para acotar la proporción de superficies sin valores propios positivos de hasta un cuarto, aunque no determina su distribución completa.",
+      "refs": [
+        "F37"
+      ],
+      "resumen": "Yuxin He, Tianyi Sun y Yunhui Wu obtienen una cota para la proporción de superficies hiperbólicas con primer valor propio positivo superior a un cuarto.",
+      "tipo": "Preprint",
+      "titulo": "Más del 83 % de las superficies de género grande serían de Ramanujan"
+    },
+    {
+      "analisis": [
+        "Para un cuerpo convexo K de dimensión d, sea p con subíndice n la probabilidad de que n puntos independientes y uniformes en K estén en posición convexa. La bola euclídea de dimensión d se denota por B con subíndice d.",
+        "Los autores presentan la desigualdad indicada, con igualdad si y solo si K es un elipsoide. La invariancia afín explica por qué todos los elipsoides comparten el valor máximo.",
+        "El resultado generaliza el extremo máximo del problema de los cuatro puntos de Sylvester y responde a la parte superior de una pregunta de Valtr. No determina el mínimo general.",
+        "La restricción sobre el tamaño muestral es necesaria: con un máximo de d más uno puntos, la probabilidad es uno para cualquier cuerpo convexo. Los autores declaran asistencia de IA en ideas de prueba y preparación de la prepublicación."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "p_n(K)\\leq p_n(B_d),\\qquad d\\geq2,\\quad n\\geq d+2",
+      "huella": "elipsoides-maximizan-probabilidad-posicion-convexa-cualquier-dimension",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F39"
+      ],
+      "resumen": "Matthias Irlbeck y Zakhar Kabluchko caracterizan los cuerpos convexos donde resulta más probable que todos los puntos de una muestra uniforme sean vértices de su envolvente.",
+      "tipo": "Preprint",
+      "titulo": "Los elipsoides maximizan la probabilidad de posición convexa"
+    },
+    {
+      "analisis": [
+        "El resultado comprende cualquier matriz real simétrica no nula A, incluidas las indefinidas. Las coordenadas independientes del vector X deben satisfacer las dos condiciones indicadas para todo número real u.",
+        "Para cada x positivo, la probabilidad de que la forma cuadrática centrada respecto de la traza de A alcance en valor absoluto el umbral correspondiente no supera dos veces la exponencial de menos x. El umbral suma dos veces la norma de Frobenius de A por la raíz de x y dos veces su norma de operador por x.",
+        "La prueba modifica exponencialmente la distribución de las coordenadas asociadas con términos diagonales negativos y conserva la independencia. Las entradas gaussianas acreditan la optimalidad de los parámetros en la cota de la transformada de Laplace.",
+        "La precisión interesa en estadística de alta dimensión, pero la mera finitud de una norma subgaussiana no garantiza las hipótesis de la prepublicación."
+      ],
+      "area": "datos",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "\\mathbb{E}X_i^2=1,\\qquad \\mathbb{E}e^{uX_i}\\leq e^{u^2/2},\\quad u\\in\\mathbb{R}",
+      "huella": "hanson-wright-constantes-optimas-dos-colas-inclinacion-diagonal",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F26"
+      ],
+      "resumen": "Maciej Skórski obtiene parámetros óptimos de varianza y escala para formas cuadráticas de variables independientes bajo una condición subgaussiana normalizada.",
+      "tipo": "Preprint",
+      "titulo": "Una desigualdad de Hanson–Wright precisa para ambas colas"
+    },
+    {
+      "analisis": [
+        "CIRCUiT organiza transformadas topológicas direccionales mediante recorridos circulares orientados. Busca distinguir configuraciones que no pueden superponerse mediante movimientos rígidos que preserven la orientación.",
+        "Los autores establecen completitud respecto del grupo SE(n) para transformadas direccionales admisibles e inyectivas y clases de formas con un marco equivariante. Para dos formas fijas de órbitas distintas, un muestreo equidistribuido suficientemente fino permite separarlas.",
+        "La garantía depende del par considerado. No determina un número universal de direcciones y ciertas simetrías pueden impedir la elección del marco.",
+        "Los investigadores comunican recuperación perfecta de la orientación quiral en cuatro conjuntos moleculares mediante una variante basada en homología persistente. Publican la implementación, sin reproducción independiente documentada aquí. Declaran aceptación en ICLR 2027; la novedad de esta edición es el anuncio del manuscrito en arXiv."
+      ],
+      "area": "tda",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "",
+      "huella": "transformadas-topologicas-circulares-quiralidad-completitud-se-n",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Transformada topológica direccional inyectiva",
+        "Elección de un marco equivariante",
+        "Recorridos circulares con orientación",
+        "Representación invariante ante movimientos propios"
+      ],
+      "pie": "Con las hipótesis del teorema, preservar la orientación de los recorridos permite distinguir formas quirales sin perder invariancia ante rotaciones y traslaciones.",
+      "refs": [
+        "F4",
+        "F6"
+      ],
+      "resumen": "Jorge Luiz Franco, Mattie Ji, Indradyumna Roy y Vikas Garg proponen representaciones sensibles a la quiralidad e invariantes ante traslaciones y rotaciones propias.",
+      "tipo": "Preprint",
+      "titulo": "Transformadas topológicas que distinguen imágenes especulares"
+    },
+    {
+      "analisis": [
+        "El equipo, integrado también por Gösta Kamp, Barbara I. Mahler, Filip Northman y Björn H. Wehlin, representa dos vectores mediante la nube plana de sus coordenadas emparejadas. Después estudia qué información de conectividad se pierde al proyectarla sobre la diagonal.",
+        "Para conjuntos finitos en posición general y sin diferencias no nulas paralelas a la diagonal, la familia completa de invariantes determina la nube salvo traslación e inversión central. La garantía exige variar productos interiores, densidades y pesos; no corresponde a una premétrica individual.",
+        "Los autores encuentran contraejemplos a la desigualdad triangular. Que las infracciones sean infrecuentes en algunas simulaciones de 25 000 ternas por configuración no convierte la construcción en una métrica general.",
+        "La prepublicación describe algoritmos y una implementación en StableBear. Los autores declaran asistencia de modelos de lenguaje en demostraciones, diseño algorítmico, programación y experimentos, bajo su revisión."
+      ],
+      "area": "tda",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "",
+      "huella": "geometria-correlaciones-nucleos-homologia-persistente-proyeccion-diagonal",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Nube de coordenadas emparejadas",
+        "Proyección sobre la diagonal",
+        "Núcleo inducido en homología persistente de dimensión cero",
+        "Estabilización del número mínimo de generadores"
+      ],
+      "pie": "La familia parametrizada cuantifica la información de conectividad que desaparece bajo la proyección. Su capacidad de identificación es una propiedad conjunta de los invariantes.",
+      "refs": [
+        "F7"
+      ],
+      "resumen": "Wojciech Chachólski y colaboradores construyen una familia de premétricas que recupera información geométrica de pares de vectores mediante homología persistente.",
+      "tipo": "Preprint",
+      "titulo": "Una geometría de las correlaciones mediante núcleos persistentes"
+    },
+    {
+      "analisis": [
+        "La prepublicación construye un proceso de Markov de perfiles de altura aleatorios con dos parámetros de frontera. El proceso aparece bajo el escalamiento 1:2:3 del proceso de exclusión simple totalmente asimétrico con fronteras abiertas, conocido como TASEP.",
+        "Para el sistema discreto de N sitios, los autores deforman el generador y construyen vectores propios mediante pfaffianos asociados a factorizaciones de un polinomio de grado 2N más cuatro.",
+        "En el límite obtienen una integral de contorno de un pfaffiano de Fredholm. La fórmula admite condiciones iniciales y terminales generales, lo que amplía el análisis exacto de fluctuaciones a sistemas con intercambio de partículas en los extremos.",
+        "Los tres investigadores explican que desarrollaron representaciones distintas con asistencia de modelos de lenguaje y después compararon y revisaron las estrategias. La construcción no demuestra por sí sola universalidad para otros modelos de crecimiento."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "",
+      "huella": "punto-fijo-kpz-abierto-limite-tasep-fronteras-abiertas",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [],
+      "pie": "",
+      "refs": [
+        "F41"
+      ],
+      "resumen": "Yuchen Liao, Zongrui Yang y Xincheng Zhang construyen el punto fijo KPZ sobre un intervalo finito y obtienen fórmulas explícitas para sus transiciones.",
+      "tipo": "Preprint",
+      "titulo": "El punto fijo KPZ con entrada y salida de partículas"
+    },
+    {
+      "analisis": [
+        "Para conjuntos de m puntos, con m entre uno y 27, el máximo número de rectas contenidas se alcanza ya en dimensión igual al menor entero no inferior al logaritmo de m en base tres. La conjetura general sigue abierta.",
+        "Los autores proporcionaron a AIProver demostraciones previas en Lean de casos en dimensión cuatro. Según el equipo, Claude Opus 5.5, como coordinador del sistema, produjo la prueba formal de la cota superior en unas 1,8 horas. Claude Sonnet 5.5 examinó la fidelidad del enunciado formal.",
+        "La prepublicación incluye los archivos y dependencias. Los autores informan de una comprobación con Lean 4.23.0 y Mathlib que depende únicamente de los tres axiomas estándar. No consta aquí una recompilación independiente.",
+        "La exposición informal no está formalmente verificada y utiliza argumentos parcialmente distintos para 17 y 20 puntos. La certificación corresponde al enunciado y a la prueba expresados en Lean."
+      ],
+      "area": "investigacion",
+      "fecha": "2027-01-01T00:00:00-05:00",
+      "formula": "",
+      "huella": "kaplan-rectas-espacios-ternarios-hasta-27-puntos-aiprover-lean",
+      "origen_fecha": "arxiv_rss",
+      "pasos": [
+        "Casos formalizados previamente en dimensión cuatro",
+        "Construcción de la prueba superior mediante AIProver",
+        "Comprobación del código formal con Lean y Mathlib",
+        "Inspección de los axiomas utilizados"
+      ],
+      "pie": "La generación asistida y la comprobación formal cumplen funciones distintas. Los archivos publicados permiten examinar la prueba sin volver a ejecutar los modelos empleados.",
+      "refs": [
+        "F44"
+      ],
+      "resumen": "Logan Luna, Vijay Ganesh y Justin Stevens presentan una prueba formal de un problema extremal sobre rectas en espacios vectoriales sobre el cuerpo de tres elementos.",
+      "tipo": "Preprint",
+      "titulo": "Lean verifica la conjetura de Kaplan hasta 27 puntos"
+    }
+  ],
+  "cerrada": "2027-01-01T08:37:27-07:00",
+  "correcciones": [],
+  "corte": "2027-01-01T04:30:00-07:00",
+  "desde": "2026-12-31T16:30:00-07:00",
+  "fuentes": {
+    "F17": {
+      "titulo": "[2612.50569] A Proof of the Crossing Number Conjecture for $C_m\\Box C_n$",
+      "url": "https://arxiv.org/abs/2612.50569"
+    },
+    "F2": {
+      "titulo": "[2612.50424] Persistent simplicial LS-Category and Topological Complexity",
+      "url": "https://arxiv.org/abs/2612.50424"
+    },
+    "F26": {
+      "titulo": "[2612.51047] A sharp Hanson-Wright inequality by diagonal tilting",
+      "url": "https://arxiv.org/abs/2612.51047"
+    },
+    "F35": {
+      "titulo": "[2612.49281] A counterexample to the Oblomkov-Rasmussen-Shende conjecture",
+      "url": "https://arxiv.org/abs/2612.49281"
+    },
+    "F37": {
+      "titulo": "[2612.50608] Ramanujan hyperbolic surfaces of large genus",
+      "url": "https://arxiv.org/abs/2612.50608"
+    },
+    "F39": {
+      "titulo": "[2612.50847] Ellipsoids maximize the probability of convex position",
+      "url": "https://arxiv.org/abs/2612.50847"
+    },
+    "F4": {
+      "titulo": "[2612.51048] Circular Topological Transforms: Geometric Chirality with Completeness",
+      "url": "https://arxiv.org/abs/2612.51048"
+    },
+    "F41": {
+      "titulo": "[2612.51041] The open KPZ fixed point",
+      "url": "https://arxiv.org/abs/2612.51041"
+    },
+    "F44": {
+      "titulo": "[2612.49715] Kaplan's conjecture on lines in $\\mathbb{F}_3^n$ for at most 27 points: a machine-verified proof with AIProver",
+      "url": "https://arxiv.org/abs/2612.49715"
+    },
+    "F6": {
+      "titulo": "GitHub - Aalto-QuML/Circuit: Circular Topological Transforms (ICLR 2027) · GitHub",
+      "url": "https://github.com/Aalto-QuML/Circuit"
+    },
+    "F7": {
+      "titulo": "[2612.49446] Geometry of correlations",
+      "url": "https://arxiv.org/abs/2612.49446"
+    },
+    "F9": {
+      "titulo": "[2612.49574] Optimal Homology in Codimension One over the Integers is Network Flow",
+      "url": "https://arxiv.org/abs/2612.49574"
+    }
+  },
+  "id": "2027-01-01-AM",
+  "titulo": "El número de cruces del producto de dos ciclos"
+}
