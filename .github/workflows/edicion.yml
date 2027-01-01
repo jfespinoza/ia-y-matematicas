@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: "30 11 * * 1-5"
     - cron: "30 23 * * 1-5"
+    # Una segunda oportunidad por turno. La reserva excluye el mismo ID de edición.
+    - cron: "53 11 * * 1-5"
+    - cron: "53 23 * * 1-5"
   workflow_dispatch:
     inputs:
       turno:
@@ -35,12 +38,13 @@ jobs:
     env:
       MODO: ${{ vars.ACTIVAR_BOLETIN }}
       REANUDAR: ${{ inputs.reanudar || false }}
-      TURNO: ${{ inputs.turno || (github.event.schedule == '30 11 * * 1-5' && 'AM' || 'PM') }}
+      TURNO: ${{ inputs.turno || ((github.event.schedule == '30 11 * * 1-5' || github.event.schedule == '53 11 * * 1-5') && 'AM' || 'PM') }}
     outputs:
       lista: ${{ steps.estado.outputs.lista }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
       - name: Comprobar el entorno antes de reservar
         run: |
@@ -100,6 +104,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -117,6 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:

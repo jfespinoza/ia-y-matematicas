@@ -283,7 +283,7 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
             require(area in areas)
             areas.remove(area)
             collect(area, saved[area])
-    if pilot and areas and not saved:
+    if pilot and areas and not saved and not getattr(call, "compatible", False):
         # First full investigation is a useful preflight, not an extra paid call.
         # If the envelope breaks, stop before spending on six identical failures.
         first = areas.pop(0)

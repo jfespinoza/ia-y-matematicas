@@ -217,7 +217,13 @@ def generate():
         if env.get("DIAGNOSTICO") == "true":
             # Solo el propietario obtiene su propio borrador fallido bajo cifrado efímero.
             # Excluye pesquisas, respuestas HTTP, credenciales, datos de facturación y razonamiento.
-            value["diagnostico"] = editorial_diagnostics(state)
+            origin = state
+            if not state.get("ventana") and state["historial"]:
+                last = state["historial"][-1]
+                if not last.get("publicada") and last.get("numero"):
+                    origin = closure(policy,last["numero"])
+                    require(origin["run"] == last["run"])
+            value["diagnostico"] = editorial_diagnostics(origin)
         data = pack(base64.b64decode(receiver,validate=True),value)
     else:
         data = seal(policy,value)

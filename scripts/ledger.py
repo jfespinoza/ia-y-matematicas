@@ -191,6 +191,7 @@ class Meter:
         self.transport, self.clock, self.auto = transport, clock, auto
         self.events, self.inflight, self.lock = [], {}, threading.Lock()
         self.pilot = policy["modo"] == "piloto"
+        self.compatible = bool(state.get("primera"))
 
     def mark(self, stage, area, quality, reason=None):
         with self.lock:
