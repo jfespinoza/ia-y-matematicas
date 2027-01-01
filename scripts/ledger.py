@@ -13,6 +13,7 @@ import zipfile
 
 from core import active, history, instant, now, require, slot, stamp
 from consumo import WEB, charge, receipt, reconcile
+from recuperar import merge, prepare
 from research import LIMITS, RateLimited, Reject, request, workflow
 
 REPO = "jfespinoza/ia-y-matematicas"
@@ -141,28 +142,36 @@ def finished(data, dt):
     return bool(data["primera"] and dt >= instant(data["primera"]) + timedelta(days=14))
 
 
-def reserve(policy, prev, number, turn, dt, auto, past):
+def reserve(policy, prev, number, turn, dt, auto, past, resume=False, read=None):
     authorize(policy, dt, auto)
     require(prev["n"] == number-1 and prev["serie"] == policy["inicio"] and not prev["pendiente"])
     require(prev["techo"] == policy["presupuesto"])
     if prev["control"] != digest(policy):
         require(policy.get("conciliado") is True and instant(policy["verificado"]) > instant(prev["fin"]))
     require(policy["modo"] != "piloto" or not finished(prev, dt))
-    window = active(dt, turn)
-    if past:
-        require(instant(past[-1]["corte"]) < instant(window["corte"]), "Turno procesado")
-        window["desde"] = past[-1]["corte"]
+    recovery = None
+    if resume:
+        require(not auto)
+        recovery = prepare(policy, prev, number, turn, dt, past, read)
+        window = recovery["ventana"]
     else:
-        # Arranque sin edición publicada. Conservar también intervalos sin selección.
-        carry = prev.get("desde_pendiente") or prev.get("ventana", {}).get("desde")
-        if carry and instant(carry) < instant(window["desde"]):
-            window["desde"] = carry
-    require(window["id"] not in prev["turnos"], "Turno procesado")
+        window = active(dt, turn)
+        if past:
+            require(instant(past[-1]["corte"]) < instant(window["corte"]), "Turno procesado")
+            window["desde"] = past[-1]["corte"]
+        else:
+            # Arranque sin edición publicada. Conservar también intervalos sin selección.
+            carry = prev.get("desde_pendiente") or prev.get("ventana", {}).get("desde")
+            if carry and instant(carry) < instant(window["desde"]):
+                window["desde"] = carry
+        require(window["id"] not in prev["turnos"], "Turno procesado")
     room = min(policy["presupuesto"], policy["promocional"] - policy["margen"])
-    require(0 <= prev["gastado"] <= room - policy["reserva"])
+    allocation = recovery["restante"] if resume else policy["reserva"]
+    require(0 <= prev["gastado"] <= room - allocation)
     return dict(n=number, control=digest(policy), serie=policy["inicio"], gastado=prev["gastado"],
                 techo=prev["techo"], verificado=policy["verificado"], ventana=window,
-                turnos=prev["turnos"]+[window["id"]], pendiente=policy["reserva"], inicio=stamp(dt),
+                turnos=prev["turnos"]+([] if resume else [window["id"]]), pendiente=allocation,
+                recuperacion=recovery, inicio=stamp(dt),
                 primera=prev["primera"], historial=prev["historial"], omisiones=prev.get("omisiones", []))
 
 
@@ -193,7 +202,11 @@ class Meter:
             dt = self.clock()
             authorize(self.policy, dt, self.auto)
             require(not self.pilot or not finished(self.state, dt))
-            require(active(dt, self.state["ventana"]["id"][-2:])["id"] == self.state["ventana"]["id"])
+            issue = self.state["ventana"]["id"]
+            if self.state.get("recuperacion"):
+                require(not self.auto and slot(dt,issue[-2:])["id"] == issue and dt >= instant(self.state["ventana"]["corte"]))
+            else:
+                require(active(dt, issue[-2:])["id"] == issue)
             previous = [e for e in self.events if (e["etapa"],e["area"]) == tag]
             require(tag not in self.inflight)
             if previous:
@@ -254,7 +267,8 @@ def settle(state, meter, quality, doc=None):
     state["historial"].append(dict(id=state["ventana"]["id"], run=state["run"], ventana=state["ventana"],
         inicio=state["inicio"], fin=state["fin"], calidad=quality, intentos=rows,
         comprometido=state["pendiente"], estimacion=state["estimacion"], cargo=state["importe"],
-        noticias=len(doc["articulos"]) if doc else 0, publicada=None))
+        noticias=len(doc["articulos"]) if doc else 0, numero=state["n"], publicada=None))
+    merge(state)
 
 
 def freeze(prev, number, run_id, reason):
@@ -292,7 +306,14 @@ def run(action, turn):
         prev = load_previous(policy, number, past)
         done = policy["modo"] == "piloto" and finished(prev, now())
         try:
-            state = reserve(policy, prev, number, turn, now(), auto, past)
+            def read(kind, value):
+                if kind == "numero":
+                    metadata = json.loads(api(f"runs/{int(value)}"))
+                    require(metadata["id"] == value and metadata["conclusion"] == "failure"
+                            and metadata["path"] == ".github/workflows/edicion.yml")
+                    return metadata["run_number"]
+                return closure(policy, value)
+            state = reserve(policy, prev, number, turn, now(), auto, past, env.get("REANUDAR") == "true", read)
         except ValueError as exc:
             reason = {"Turno cerrado":"turno_cerrado", "Turno procesado":"duplicado",
                       "Fuera de día hábil":"fin_de_semana"}.get(str(exc), "control")
@@ -313,14 +334,23 @@ def run(action, turn):
     require(action == "produce" and env["OPENAI_API_KEY"])
     state = unseal(policy, reservation.read_bytes())
     require(state["n"] == number and state["run"] == run_id and state["control"] == digest(policy)
-            and state["pendiente"] == policy["reserva"])
+            and 0 < state["pendiente"] <= policy["reserva"])
+    recovery = state.get("recuperacion")
+    require(bool(recovery) == (env.get("REANUDAR") == "true"))
+    require(state["pendiente"] + (recovery["anterior"]["cargo"] if recovery else 0) == policy["reserva"])
     meter = Meter(policy, state, env["OPENAI_API_KEY"], auto)
     doc, quality = None, "fallo"
     try:
         from indices import FICHERO, within
         entries = within(json.loads(FICHERO.read_text()), state["ventana"]) if FICHERO.exists() else {}
         state["anuncios"] = {k:v["anuncio"] for k,v in entries.items()}
-        doc = workflow(state["ventana"], past, meter, entries=entries)
+        if recovery:
+            state["anuncios"].update({k:v for k,v in recovery["fechas"].items()
+                if instant(state["ventana"]["desde"]) < instant(v) <= instant(state["ventana"]["corte"])})
+        doc = workflow(state["ventana"], past, meter, entries=entries,
+                       saved=recovery["pistas"] if recovery else None, dates=state["anuncios"])
+        if recovery and doc:
+            doc["recuperada"] = True
         quality = "aprobada" if doc else "sin_novedades"
     except Reject:
         quality = "rechazada"

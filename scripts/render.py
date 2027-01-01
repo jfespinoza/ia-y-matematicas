@@ -96,6 +96,8 @@ def issue(d, front=False):
     start = instant(d["desde"]).strftime("%d/%m/%Y %H:%M")
     end = instant(d["corte"]).strftime("%d/%m/%Y %H:%M")
     top = "Última edición · " if front else ""
+    if d.get("recuperada"):
+        top += "Edición recuperada · "
     body = f"""<article><span class="tag">{top}{label(d)}</span><h1>{h(d['titulo'])}</h1>
 <p class="meta">Cierre editorial a las {closed} · Hermosillo<br>Fuentes del {start} al {end}
 <br><a href="{d['id']}.html">Enlace permanente</a> · <a href="#analisis">Ir al análisis</a> · <a href="#fuentes">Fuentes</a></p>

@@ -10,6 +10,10 @@ on:
         required: true
         description: Turno de Hermosillo
         options: [AM, PM]
+      reanudar:
+        description: Continuar un turno fallido de hoy desde su cierre conciliado
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: edicion-unica
@@ -30,6 +34,7 @@ jobs:
       actions: read
     env:
       MODO: ${{ vars.ACTIVAR_BOLETIN }}
+      REANUDAR: ${{ inputs.reanudar || false }}
       TURNO: ${{ inputs.turno || (github.event.schedule == '30 11 * * 1-5' && 'AM' || 'PM') }}
     outputs:
       lista: ${{ steps.estado.outputs.lista }}

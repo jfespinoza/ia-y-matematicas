@@ -106,6 +106,7 @@ def extract(result, stage):
     if result.get("service_tier") != "default":
         raise ProtocolError("nivel_servicio")
     parts, annotations, tools = [], [], []
+    unknown_tool = None
     output = result.get("output")
     if not isinstance(output, list):
         raise ProtocolError("estructura_output")
@@ -129,7 +130,7 @@ def extract(result, stage):
                 # evidence, even when the overall response has completed.
                 continue
             else:
-                raise ProtocolError("estado_busqueda_ausente" if state is None else "estado_busqueda_desconocido")
+                unknown_tool = "estado_busqueda_ausente" if state is None else "estado_busqueda_desconocido"
         elif kind == "message":
             content = item.get("content")
             if not isinstance(content, list):
@@ -153,7 +154,7 @@ def extract(result, stage):
     if limit and not tools:
         # A completed final response without any completed search is not a
         # usable research result. Another identical request is not a repair.
-        raise ProtocolError("sin_busqueda_completada")
+        raise ProtocolError(unknown_tool or "sin_busqueda_completada")
     require(text and bool(tools) == bool(limit), "texto_o_busqueda_ausente")
     if not limit:
         return json.loads(text), []
@@ -165,7 +166,7 @@ class Reject(ValueError):
     """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
 
 
-def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
+def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved=None, dates=None):
     entries = within(entries or {}, window)
     earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
     pilot = getattr(call, "pilot", False)
@@ -229,19 +230,25 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
         reports[area] = dict(informe=text, anotaciones=found)
 
     areas = list(AREAS)
-    if pilot:
+    if saved:
+        for area in saved:
+            require(area in areas)
+            areas.remove(area)
+            collect(area, saved[area])
+    if pilot and areas and not saved:
         # First full investigation is a useful preflight, not an extra paid call.
         # If the envelope breaks, stop before spending on six identical failures.
         first = areas.pop(0)
         collect(first, search(first))
-    with ThreadPoolExecutor(max_workers=len(areas)) as pool:
+    with ThreadPoolExecutor(max_workers=max(1,len(areas))) as pool:
         for area, response in zip(areas, pool.map(search, areas)):
             collect(area, response)
     if not reports:
         return None
 
-    announcements = {k: entries[identity(f["url"])]["anuncio"] for k,f in catalog.items()
-                     if first_arxiv(f["url"]) and identity(f["url"]) in entries}
+    timeline = dates if dates is not None else {k:v["anuncio"] for k,v in entries.items()}
+    announcements = {k: timeline[identity(f["url"])] for k,f in catalog.items()
+                     if first_arxiv(f["url"]) and identity(f["url"]) in timeline}
 
     def select(parsed, _):
         from core import instant
@@ -286,8 +293,24 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None):
     def review(verdict, checked):
         if verdict.startswith("RECHAZADA"):
             raise Reject()
-        require(verdict.splitlines()[0].strip() == "APROBADA")
-        require({identity(f["url"]) for f in refs.values()} <= {identity(f["url"]) for f in checked})
+        header = verdict.splitlines()[0].strip()
+        all_ids = [a["huella"] for a in doc["articulos"]]
+        if header == "APROBADA":
+            selected = all_ids
+        elif header.startswith("PUBLICABLES "):
+            selected = header.split()[1:]
+            if not selected or not set(selected) < set(all_ids) or len(set(selected)) != len(selected):
+                raise Reject()
+        else:
+            raise ValueError("Formato de dictamen")
+        keep = [a for a in doc["articulos"] if a["huella"] in selected]
+        needed = {k for a in keep for k in a["refs"]}
+        require({identity(refs[k]["url"]) for k in needed} <= {identity(f["url"]) for f in checked})
+        if len(keep) < len(all_ids):
+            # Una nota objetada queda fuera, sin volver a solicitar dictamen sobre ella.
+            doc["articulos"] = keep
+            doc["titulo"] = keep[0]["titulo"]
+            doc["fuentes"] = {k:v for k,v in refs.items() if k in needed}
         return True
 
     doc = run("redactar", brief, write)

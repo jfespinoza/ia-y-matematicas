@@ -7,7 +7,7 @@ import time
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
-from core import ROOT, active, history, instant, now, public_address, require, safe_url, validate
+from core import ROOT, slot, active, history, instant, now, public_address, require, safe_url, validate
 
 AGENT = "IAMatematicas/1.0 (+https://jfespinoza.github.io/ia-y-matematicas/metodo.html)"
 
@@ -70,7 +70,9 @@ def candidate(path, check_links=True):
     doc = json.loads(path.read_text())
     prior = history()
     validate(doc, prior)
-    require(active(now(), doc["id"][-2:])["id"] == doc["id"] and instant(doc["cerrada"]) <= now())
+    clock = now()
+    check = slot if doc.get("recuperada") else active
+    require(check(clock, doc["id"][-2:])["id"] == doc["id"] and instant(doc["cerrada"]) <= clock)
     require("PRUEBA LOCAL" not in doc["titulo"])
     robots = {}
     for ref in doc["fuentes"].values():

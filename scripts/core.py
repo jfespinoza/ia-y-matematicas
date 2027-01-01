@@ -133,7 +133,9 @@ def key(text):
 
 
 def validate(d, previous=()):
-    require(set(d) == {"id", "desde", "corte", "cerrada", "titulo", "articulos", "fuentes", "correcciones"})
+    if "recuperada" in d:
+        require(d["recuperada"] is True)
+    require(set(d) - {"recuperada"} == {"id", "desde", "corte", "cerrada", "titulo", "articulos", "fuentes", "correcciones"})
     end = instant(d["corte"])
     expected = slot(end, d["id"][-2:])
     require(d["id"] == expected["id"] and d["corte"] == expected["corte"])
