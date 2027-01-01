@@ -1,0 +1,157 @@
+{
+  "articulos": [
+    {
+      "analisis": [
+        "Sea K un cuerpo localmente compacto con norma no trivial y V un espacio vectorial topológico de dimensión finita sobre K. El espacio proyectivo de V está formado por sus subespacios vectoriales de dimensión uno. Para demostrar su compacidad, Gouëzel construye un conjunto compacto de representantes que contiene al menos un vector de cada recta.",
+        "Tras elegir una base, la demostración trabaja en un espacio auxiliar con la norma del máximo. Se elige un escalar c cuya norma es estrictamente mayor que uno. Mediante el reescalamiento por potencias de c, cada recta admite un representante x en la corona definida por la fórmula. La proyección continua de esta corona sobre todo el espacio proyectivo establece la compacidad.",
+        "El uso de una corona permite trabajar sin exigir que cada recta tenga un representante de norma exactamente uno. Esta distinción resulta especialmente útil sobre cuerpos no arquimedianos, donde los valores disponibles de la norma pueden ser discretos.",
+        "La separación de Hausdorff requiere un argumento distinto. Bajo la hipótesis de que V es Hausdorff, Gouëzel emplea ultrafiltros para demostrar que la relación de proporcionalidad entre vectores no nulos es cerrada. Esta parte de la prueba prescinde tanto de la dimensión finita como de la existencia de una base local numerable.",
+        "Al reunir la compacidad, la existencia de una base numerable y la separación de Hausdorff, se obtiene un espacio polaco, es decir, separable y dotado de una métrica completa compatible con su topología. La distinción entre las hipótesis evita atribuir automáticamente todas estas propiedades a cualquier espacio proyectivo.",
+        "El informe automático de compilación de la versión 6eae939ac3 registra siete declaraciones nuevas. La propuesta de Gouëzel permanece abierta en mathlib. El informe acredita la compilación de esa versión, no su aceptación editorial ni una verificación independiente."
+      ],
+      "area": "mat",
+      "fecha": "2026-12-31T09:44:15-07:00",
+      "formula": "1\\leq \\|x\\|\\leq \\|c\\|",
+      "huella": "lean-espacio-proyectivo-compacidad-metrizabilidad-cuerpos-localmente-compactos",
+      "pasos": [
+        "Elegir una base y usar la norma del máximo",
+        "Reescalar los vectores no nulos por potencias de c",
+        "Obtener representantes en una corona compacta",
+        "Proyectar la corona sobre todas las rectas"
+      ],
+      "pie": "Argumento de compacidad: la imagen continua de la corona compacta cubre el espacio proyectivo. La separación de Hausdorff se demuestra por otra vía.",
+      "refs": [
+        "F8",
+        "F9"
+      ],
+      "resumen": "Sébastien Gouëzel propone formalizar en Lean que el espacio proyectivo de un espacio vectorial topológico de dimensión finita sobre un cuerpo localmente compacto con norma no trivial es compacto y tiene base numerable. Si el espacio vectorial es Hausdorff, su proyectivización es además un espacio polaco. La propuesta para mathlib reúne los casos arquimediano y no arquimediano y separa las hipótesis necesarias para cada conclusión.",
+      "tipo": "Anuncio",
+      "titulo": "Compacidad y metrizabilidad del espacio proyectivo sobre cuerpos localmente compactos"
+    },
+    {
+      "analisis": [
+        "Sean S y R dominios de Dedekind tales que S es una extensión galoisiana de R con grupo de Galois finito G. Para un ideal I de S, la norma relativa de I es un ideal de R. En cambio, cada conjugado de I por un elemento de G es un ideal de S.",
+        "Esta diferencia determina la formulación precisa del resultado. Antes de comparar la norma con el producto de los conjugados, hay que extenderla a S. En la fórmula, el factor S a la izquierda expresa esa extensión y cada sigma representa un automorfismo del grupo G. La propuesta incluye también la especialización a la norma absoluta sobre los enteros.",
+        "La demostración aprovecha la factorización única de ideales y la multiplicatividad de la norma para reducir el problema al caso de los ideales primos. Para un primo P, la acción del grupo de Galois determina los distintos conjugados, mientras que su estabilizador, el grupo de descomposición, determina cuántas veces aparece cada uno en el producto.",
+        "Una modificación adicional permite demostrar que el orden del grupo de descomposición es el producto del índice de ramificación e por el grado residual f sin suponer que la extensión de cuerpos residuales sea separable. La eliminación de esta hipótesis amplía el alcance de un lema existente, pero no se extiende indiscriminadamente a los resultados sobre inercia que todavía la requieren.",
+        "El autor declara haber utilizado Claude Code como asistencia para la programación y el mantenimiento de la propuesta. El informe automático de compilación de la versión 81300d9681 registra dos declaraciones públicas nuevas. Al corte no constaba una revisión humana de la contribución. La novedad es la formalización y la ampliación de mathlib, no el descubrimiento de la identidad."
+      ],
+      "area": "mat",
+      "fecha": "2026-12-31T08:37:58-07:00",
+      "formula": "N_{S/R}(I)S=\\prod_{\\sigma\\in G}\\sigma(I)",
+      "huella": "lean-norma-relativa-ideales-producto-conjugados-galois",
+      "pasos": [
+        "Factorizar el ideal en ideales primos",
+        "Reducir la identidad al caso de un primo P",
+        "Determinar la órbita y el estabilizador de P",
+        "Comparar las multiplicidades de los conjugados",
+        "Recuperar la identidad por multiplicatividad"
+      ],
+      "pie": "La acción de Galois identifica los primos conjugados. El grupo de descomposición proporciona las multiplicidades necesarias para comparar el producto con la norma extendida.",
+      "refs": [
+        "F6",
+        "F7"
+      ],
+      "resumen": "Una propuesta de xroblot para mathlib formaliza en Lean la identidad que relaciona la extensión de la norma relativa de un ideal con el producto de sus conjugados en una extensión galoisiana de dominios de Dedekind. También elimina una hipótesis de separabilidad residual en un resultado sobre el orden del grupo de descomposición. La contribución amplía la biblioteca de teoría algebraica de números y permanece pendiente de incorporación.",
+      "tipo": "Anuncio",
+      "titulo": "La norma relativa de un ideal como producto de sus conjugados"
+    },
+    {
+      "analisis": [
+        "Sean L un funtor de C en D y F un funtor de C en H. Supóngase que E es una extensión de Kan izquierda puntual de F a lo largo de L. Dado un diagrama K de forma J en D, la propuesta establece una condición suficiente para que E conserve su colímite.",
+        "La condición consiste en que, para cada objeto X de C, el funtor representable de la fórmula conserve el colímite de K. Este funtor asigna a cada objeto de D el conjunto de morfismos que llegan a él desde LX. El criterio permite así trasladar parte del problema a la categoría de conjuntos.",
+        "La demostración utiliza la propiedad universal del colímite en conjuntos para representar los morfismos desde LX hacia el colímite mediante etapas del diagrama. Con estas representaciones construye el morfismo universal que exige la conservación del colímite por E.",
+        "La especialización a diagramas filtrados se obtiene cuando todos los objetos LX son finitamente presentables. Por definición, sus funtores representables conservan los colímites filtrados. En este caso, el criterio proporciona una vía para establecer que la extensión de Kan es un funtor finitario.",
+        "El resultado general no exige que el diagrama sea filtrado, pero tampoco afirma que toda extensión de Kan izquierda puntual conserve colímites arbitrarios. La condición sobre los representables sigue siendo esencial para aplicar el criterio. La propuesta obtiene además el resultado dual para extensiones de Kan derechas mediante el paso a categorías opuestas.",
+        "La apertura de la propuesta constituye la novedad del anuncio, aunque su historial contiene trabajo desde el 28 de diciembre. El informe automático de compilación de la versión 0af0da2391 registra diez declaraciones nuevas. No consta su incorporación definitiva a mathlib ni una comprobación independiente de esa versión."
+      ],
+      "area": "mat",
+      "fecha": "2026-12-31T09:04:11-07:00",
+      "formula": "\\mathrm{Hom}_D(LX,-),\\qquad X\\in C",
+      "huella": "lean-extensiones-kan-puntuales-conservacion-colimites",
+      "pasos": [
+        "Suponer que cada LX es finitamente presentable",
+        "Aplicar la definición a los funtores representables",
+        "Obtener la conservación de colímites filtrados",
+        "Transferir esa propiedad a la extensión de Kan"
+      ],
+      "pie": "Especialización del criterio general. La presentación finita de los objetos LX garantiza la hipótesis sobre los representables para los diagramas filtrados.",
+      "refs": [
+        "F10",
+        "F11"
+      ],
+      "resumen": "La propuesta de chrisflav introduce en mathlib un criterio que permite deducir la conservación de un colímite por una extensión de Kan izquierda puntual a partir de su conservación por ciertos funtores representables. Incluye el resultado dual y una especialización a colímites filtrados cuando los objetos pertinentes son finitamente presentables. La formalización aporta herramientas para estudiar categorías accesibles y funtores finitarios.",
+      "tipo": "Anuncio",
+      "titulo": "Un criterio para que las extensiones de Kan puntuales conserven colímites"
+    },
+    {
+      "analisis": [
+        "Sean A, B, C y D cuatro puntos de un espacio afín euclídeo real. Si los segmentos consecutivos AB, BC, CD y DA son tangentes a una misma esfera y sus puntos de contacto pertenecen a los respectivos segmentos cerrados, las sumas de las longitudes de los lados opuestos coinciden. Las barras de la fórmula denotan distancias entre los extremos de cada segmento.",
+        "La demostración se apoya en dos hechos geométricos. Primero, un punto de contacto situado en un segmento permite expresar su longitud como la suma de las distancias desde ambos extremos hasta ese punto. Segundo, las dos longitudes tangentes desde un mismo vértice hasta la esfera son iguales.",
+        "Al aplicar estas propiedades a los cuatro segmentos, cada suma de lados opuestos contiene una contribución de cada vértice. La igualdad se obtiene reagrupando esas cuatro contribuciones, sin recurrir a argumentos sobre el interior de un cuadrilátero plano.",
+        "La posición de los contactos es decisiva. Si solo se exigiera la tangencia de las rectas que contienen los segmentos, un punto de contacto podría quedar fuera del segmento correspondiente y la descomposición aditiva dejaría de estar garantizada. En cambio, admitir los extremos como puntos de contacto permite incluir contribuciones de longitud cero.",
+        "La generalidad de la formalización muestra qué hipótesis geométricas intervienen realmente en esta dirección del teorema. No demuestra el recíproco: la igualdad de las sumas no se presenta como condición suficiente para la existencia de una esfera tangente común.",
+        "El responsable de la propuesta, sysmemz, atribuye expresamente a Codex la generación de las definiciones y demostraciones, así como la ejecución de las pruebas de validación. Por separado, el informe automático de compilación de la versión f8f6a05daf registra cinco declaraciones nuevas. La contribución está identificada como generada mediante un modelo de lenguaje y sigue pendiente de incorporación a mathlib."
+      ],
+      "area": "mat",
+      "fecha": "2026-12-31T08:16:42-07:00",
+      "formula": "|AB|+|CD|=|BC|+|DA|",
+      "huella": "lean-teorema-pitot-segmentos-tangentes-esfera-sin-coplanaridad",
+      "pasos": [
+        "Localizar cada contacto en su segmento cerrado",
+        "Descomponer cada lado en dos distancias",
+        "Igualar las longitudes tangentes desde cada vértice",
+        "Reagrupar las contribuciones de los cuatro vértices"
+      ],
+      "pie": "Las dos sumas de lados opuestos contienen las mismas cuatro contribuciones. La prueba depende de la posición de los contactos, no de la coplanaridad de los vértices.",
+      "refs": [
+        "F12",
+        "F13"
+      ],
+      "resumen": "Una propuesta de sysmemz formaliza en Lean la dirección directa del teorema de Pitot para cuatro segmentos consecutivos tangentes a una esfera común en un espacio afín euclídeo real. El enunciado admite configuraciones degeneradas y no exige convexidad, coplanaridad ni una dimensión ambiente específica. Sí requiere que cada punto de tangencia pertenezca al segmento cerrado correspondiente. La contribución permanece abierta en mathlib.",
+      "tipo": "Anuncio",
+      "titulo": "El teorema de Pitot sin exigir coplanaridad"
+    }
+  ],
+  "cerrada": "2026-12-31T22:53:10-07:00",
+  "correcciones": [],
+  "corte": "2026-12-31T16:30:00-07:00",
+  "desde": "2026-12-31T04:30:00-07:00",
+  "fuentes": {
+    "F10": {
+      "titulo": "feat(CategoryTheory): pointwise Kan extensions preserve filtered colimits by chrisflav · Pull Request #48078 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48078"
+    },
+    "F11": {
+      "titulo": "feat(CategoryTheory): pointwise Kan extensions preserve filtered colimits by chrisflav · Pull Request #48078 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48078/files"
+    },
+    "F12": {
+      "titulo": "feat: formalize the forward direction of Pitot's theorem for segments tangent to a common sphere by sysmemz · Pull Request #48076 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48076"
+    },
+    "F13": {
+      "titulo": "feat: formalize the forward direction of Pitot's theorem for segments tangent to a common sphere by sysmemz · Pull Request #48076 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48076/files"
+    },
+    "F6": {
+      "titulo": "feat(RingTheory/Ideal/Norm): the norm of an ideal is the product of its conjugates by xroblot · Pull Request #48077 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48077"
+    },
+    "F7": {
+      "titulo": "feat(RingTheory/Ideal/Norm): the norm of an ideal is the product of its conjugates by xroblot · Pull Request #48077 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48077/files"
+    },
+    "F8": {
+      "titulo": "feat: over a locally compact field, projective space is compact, second countable and T2 (and therefore polish) by sgouezel · Pull Request #48079 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48079"
+    },
+    "F9": {
+      "titulo": "feat: over a locally compact field, projective space is compact, second countable and T2 (and therefore polish) by sgouezel · Pull Request #48079 · leanprover-community/mathlib4 · GitHub",
+      "url": "https://github.com/leanprover-community/mathlib4/pull/48079/files"
+    }
+  },
+  "id": "2026-12-31-PM",
+  "recuperada": true,
+  "titulo": "Compacidad y metrizabilidad del espacio proyectivo sobre cuerpos localmente compactos"
+}
