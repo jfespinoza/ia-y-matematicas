@@ -18,11 +18,19 @@ def count(value):
 def receipt(result):
     """Retener solo métricas, referencias y texto final, nunca razonamiento ni respuestas HTTP."""
     outputs = result.get("output") or []
-    tools = [i.get("action") or {} for i in outputs if i.get("type") == "web_search_call"]
+    calls = [i for i in outputs if i.get("type") == "web_search_call"]
+    tools = [i.get("action") or {} for i in calls]
+    # Only enumerated counts, never arbitrary provider strings or raw output.
+    states = {}
+    for item in calls:
+        value = item.get("status")
+        label = value if value in ("completed", "in_progress", "searching", "failed", "incomplete") else (
+            "ausente" if value is None else "otro")
+        states[label] = states.get(label, 0) + 1
     parts = [p for i in outputs if i.get("type") == "message" for p in i.get("content", [])
              if p.get("type") == "output_text"]
     citations = [a for p in parts for a in p.get("annotations") or [] if a.get("type") == "url_citation"]
-    return dict(uso=result.get("usage") or {}, consultas=tools, citas=citations,
+    return dict(uso=result.get("usage") or {}, consultas=tools, citas=citations, estados_web=states,
                 respuesta=result.get("id"), estado=result.get("status"), servicio=result.get("service_tier"),
                 texto="\n".join(p.get("text") or "" for p in parts))
 
