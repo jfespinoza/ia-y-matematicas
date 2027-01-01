@@ -108,20 +108,26 @@ def source_title(title):
     return title
 
 
+TEX_COMMANDS = frozenset(("frac sqrt sum int prod lim max min sup inf sin cos log exp det dim ker "
+                   "mathbb mathcal mathrm mathbf text alpha beta gamma delta epsilon varepsilon lambda mu "
+                   "pi sigma tau theta phi varphi omega Delta Sigma Omega Gamma cdot times infty "
+                   "ge geq le leq ne neq approx sim equiv pm to mapsto rightarrow implies iff forall exists "
+                   "in notin cup cap subset subseteq setminus partial nabla ell ldots cdots vert Vert "
+                   "langle rangle left right binom overline hat bar vec perp oplus otimes cong emptyset "
+                   "quad qquad Lambda pmod mod bmod rtimes ltimes Longrightarrow Rightarrow Theta mid "
+                   "lVert rVert lvert rvert colon circ dots dotsc "
+                   "leqslant geqslant mathsf mathfrak mathit big Big "
+                   "bigl bigr Bigl Bigr iint "
+                   "varrho varpi upsilon Phi Psi Xi Pi chi nu eta xi psi zeta kappa").split())
+
+
 def formula(tex):
     if not tex:
         require(tex == "")
         return
     require(len(tex) <= 400 and re.fullmatch(r"[A-Za-z0-9_{}\\+\-=.,;:()^|! /\[\]*]+", tex))
     commands = set(re.findall(r"\\([a-zA-Z]+)", tex))
-    allowed = set(("frac sqrt sum int prod lim max min sup inf sin cos log exp det dim ker "
-                   "mathbb mathcal mathrm mathbf text alpha beta gamma delta epsilon varepsilon lambda mu "
-                   "pi sigma tau theta phi varphi omega Delta Sigma Omega Gamma cdot times infty "
-                   "ge geq le leq ne neq approx sim equiv pm to mapsto rightarrow implies iff forall exists "
-                   "in notin cup cap subset subseteq setminus partial nabla ell ldots cdots vert Vert "
-                   "langle rangle left right binom overline hat bar vec perp oplus otimes cong emptyset "
-                   "quad qquad Lambda pmod mod bmod rtimes ltimes Longrightarrow Rightarrow Theta mid").split())
-    require(commands <= allowed and not re.search(r"\\(?![a-zA-Z,;!{} ])", tex))
+    require(commands <= TEX_COMMANDS and not re.search(r"\\(?![a-zA-Z,;!{}| ])", tex))
     depth = 0
     for c in re.sub(r"\\[{}]", "", tex):
         depth += (c == "{") - (c == "}")

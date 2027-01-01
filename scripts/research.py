@@ -7,7 +7,7 @@ import json
 import time
 
 from indices import leads, within
-from core import AREAS, KINDS, ROOT, source_title, first_arxiv, identity, now, require, safe_url, stamp, validate, words
+from core import AREAS, KINDS, TEX_COMMANDS, ROOT, source_title, first_arxiv, identity, now, require, safe_url, stamp, validate, words
 
 MODEL = "gpt-6.3-astra"
 PROMPTS = ROOT / "prompts"
@@ -35,6 +35,11 @@ SCHEMAS = {
 def payload(stage, data):
     cap, searches = LIMITS[stage]
     system = "\n".join((PROMPTS / f"{part}.txt").read_text() for part in ("base", stage))
+    if stage == "redactar":
+        system += ("\nLos únicos nombres de comando TeX permitidos se enumeran a continuación, sin la barra inicial. "
+                   "Para una norma admite también la barra invertida seguida de barra vertical. "
+                   "Si no puedes expresar fielmente la fórmula con ellos, explica el resultado en prosa.\n"
+                   + " ".join(sorted(TEX_COMMANDS)))
     prompt = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     require(len(prompt.encode()) <= 420000)
     body = dict(model=MODEL, store=False, service_tier="default", reasoning={"effort": "high"},
@@ -293,6 +298,9 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
     announcements = {k: timeline[identity(f["url"])] for k,f in catalog.items()
                      if first_arxiv(f["url"]) and identity(f["url"]) in timeline}
 
+    times = {identity(url):stamp_time for url,_,stamp_time in leads_extra or []}
+    proposals = {k:times[identity(f["url"])] for k,f in catalog.items() if identity(f["url"]) in times}
+
     def select(parsed, _):
         from core import instant
         notes = parsed["notas"]
@@ -303,6 +311,8 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
             require(note["refs"] and note["area"] in reports and set(note["refs"]) <= catalog.keys())
             require(note["refs"][0] in reports[note["area"]]["anotaciones"])
             source = note["refs"][0]
+            if source in proposals:
+                require(instant(note["fecha"]) == instant(proposals[source]), "La apertura no coincide")
             if source in announcements:
                 # Fecha editorial explícita del registro RSS vinculada a la URL anotada.
                 note["fecha"] = announcements[source]
@@ -314,7 +324,7 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
             fingerprints.add(note["huella"])
         return notes
 
-    material = dict(**window, anteriores=earlier, expedientes=reports, anuncios_arxiv=announcements)
+    material = dict(**window, anteriores=earlier, expedientes=reports, anuncios_arxiv=announcements, aperturas_mathlib=proposals)
     notes = select(deepcopy(replay["seleccion"]), []) if replay else run("elegir", material, select)
     if not notes:
         return None
@@ -400,7 +410,8 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
             approved = review(block, event["texto"].strip(), checked_sources(event))
         else:
             try:
-                approved = run("revisar", dict(edicion=block, anteriores=earlier),
+                evidence = {name:proposals[name] for name in keys if name in proposals}
+                approved = run("revisar", dict(edicion=block, anteriores=earlier, aperturas_mathlib=evidence),
                                lambda verdict, checked: review(block,verdict,checked), tag)
             except Reject:
                 continue

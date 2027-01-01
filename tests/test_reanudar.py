@@ -101,6 +101,10 @@ class Resume(unittest.TestCase):
         from research import grouped
         formula(r"\gamma_1\neq\gamma_2,\qquad \Lambda_{\gamma_1}=\Lambda_{\gamma_2}")
         formula(r"v\equiv 1,3\pmod{6}")
+        formula(r"1\leq \|x\|\leq \|c\|")
+        formula(r"\lVert x\rVert")
+        with self.assertRaises(ValueError):
+            formula(r"\|x\|\input{local}")
         with self.assertRaises(ValueError):
             formula(r"\href{a}{b}")
         refs={str(i):dict(url=f"https://example.org/{i}") for i in range(21)}
