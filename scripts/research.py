@@ -119,15 +119,17 @@ def extract(result, stage):
             state = item.get("status")
             if state == "completed":
                 action = item.get("action")
-                if not isinstance(action, dict):
+                # The official Response schema makes action optional. Only
+                # completed tool calls satisfy the search requirement.
+                if action is not None and not isinstance(action, dict):
                     raise ProtocolError("estructura_busqueda")
                 tools.append(action)
-            elif state in ("failed", "incomplete"):
-                # Completed response can include a failed individual tool call;
-                # it supplies no evidence. Require completed calls and safe citations.
+            elif state in ("failed", "incomplete", "in_progress", "searching"):
+                # All documented non-completed individual states contribute no
+                # evidence, even when the overall response has completed.
                 continue
             else:
-                raise ProtocolError("estado_busqueda")
+                raise ProtocolError("estado_busqueda_ausente" if state is None else "estado_busqueda_desconocido")
         elif kind == "message":
             content = item.get("content")
             if not isinstance(content, list):
@@ -148,6 +150,10 @@ def extract(result, stage):
             raise ProtocolError("tipo_output")
     text = "\n".join(parts).strip()
     limit = LIMITS[stage][1]
+    if limit and not tools:
+        # A completed final response without any completed search is not a
+        # usable research result. Another identical request is not a repair.
+        raise ProtocolError("sin_busqueda_completada")
     require(text and bool(tools) == bool(limit), "texto_o_busqueda_ausente")
     if not limit:
         return json.loads(text), []
