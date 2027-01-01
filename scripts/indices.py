@@ -78,5 +78,32 @@ def collect():
     FICHERO.write_text(json.dumps(entries, ensure_ascii=False))
 
 
+PROPOSALS = Path("build/mathlib.json")
+MATHLIB = "leanprover-community/mathlib4"
+
+
+def proposals(rows):
+    for row in rows:
+        n = row.get("number")
+        title = " ".join((row.get("title") or "").split())
+        url = f"https://github.com/{MATHLIB}/pull/{n}"
+        if (type(n) is int and n>0 and row.get("html_url")==url and 0<len(title)<=450
+                and not row.get("draft") and title.lower().startswith(("feat","perf"))):
+            yield [url, title, stamp(instant(row["created_at"]))]
+
+
+def collect_mathlib():
+    url = f"https://api.github.com/repos/{MATHLIB}/pulls?state=all&per_page=75&sort=created&direction=desc"
+    try:
+        rows=json.loads(verify(url,{},size=MAX_SIZE))
+        items=list(proposals(rows))
+    except Exception:
+        print("Índice de propuestas no disponible. Continúa la investigación por fuentes directas.")
+        return
+    PROPOSALS.parent.mkdir(exist_ok=True)
+    PROPOSALS.write_text(json.dumps(items,ensure_ascii=False))
+
+
 if __name__ == "__main__":
     collect()
+    collect_mathlib()

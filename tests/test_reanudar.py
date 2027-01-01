@@ -68,3 +68,49 @@ class Resume(unittest.TestCase):
         data = self.replay()["recuperacion"]["pistas"]
         workflow(self.s["ventana"],[],call,clock,saved={"tda":data["tda"]})
         self.assertEqual(set(areas),set(AREAS)-{"tda"})
+
+    def test_revisar_sin_repetir_redaccion(self):
+        import json
+        initial = self.replay()
+        initial["run"] = 456
+        def service(_, body):
+            return fake(body["text"]["format"]["name"])
+        meter = Meter(self.p,initial,None,False,service,lambda:self.pm)
+        for stage in ("elegir","redactar"):
+            meter(stage,"",dict(text=dict(format=dict(name=stage))))
+            meter.mark(stage,"","valida" if stage=="elegir" else "no_utilizable")
+        settle(initial,meter,"fallo")
+        def read(kind,n):
+            if kind=="numero":
+                return 1
+            return self.source if n==1 else initial
+        latest=reserve(self.p,initial,3,"AM",self.pm,False,[],True,read)
+        latest["run"]=789
+        res=latest["recuperacion"]
+        calls=[]
+        def review(stage,area,body):
+            calls.append(stage)
+            return fake(stage)
+        doc=workflow(latest["ventana"],[],review,lambda:self.pm,saved=res["pistas"],replay=res["borrador"])
+        self.assertTrue(doc)
+        self.assertEqual(calls,["revisar"])
+        self.assertEqual(latest["pendiente"]+initial["gastado"],self.p["reserva"])
+
+    def test_agrupacion_y_formulas(self):
+        from core import formula
+        from research import grouped
+        formula(r"\gamma_1\neq\gamma_2,\qquad \Lambda_{\gamma_1}=\Lambda_{\gamma_2}")
+        formula(r"v\equiv 1,3\pmod{6}")
+        with self.assertRaises(ValueError):
+            formula(r"\href{a}{b}")
+        refs={str(i):dict(url=f"https://example.org/{i}") for i in range(21)}
+        docs=[dict(refs=[str(i)]) for i in range(21)]
+        self.assertEqual([len(g) for g in grouped(docs,refs)],[7,7,7])
+
+    def test_filtro_de_fuentes_publicas(self):
+        from indices import proposals, MATHLIB
+        p=dict(number=15,created_at="2026-12-29T22:00:00Z",title="feat: muestra",
+               html_url=f"https://github.com/{MATHLIB}/pull/15",user=dict(email="privado"))
+        rows=list(proposals([p,dict(p,draft=True),dict(p,html_url="https://otro.org/1")]))
+        self.assertEqual(len(rows),1)
+        self.assertNotIn("privado",str(rows))

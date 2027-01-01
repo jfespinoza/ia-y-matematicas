@@ -1,11 +1,13 @@
 """Responses API sin SDK ni persistencia de las respuestas completas."""
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from math import ceil
 from http.client import HTTPSConnection
 import json
 import time
 
 from indices import leads, within
-from core import AREAS, KINDS, ROOT, source_title, first_arxiv, identity, now, require, safe_url, stamp, validate
+from core import AREAS, KINDS, ROOT, source_title, first_arxiv, identity, now, require, safe_url, stamp, validate, words
 
 MODEL = "gpt-6.3-astra"
 PROMPTS = ROOT / "prompts"
@@ -166,7 +168,21 @@ class Reject(ValueError):
     """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
 
 
-def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved=None, dates=None):
+def grouped(articles,refs):
+    """Subdividir el trabajo de contraste en función del número de fuentes, sin cuota de noticias."""
+    counts = [len({identity(refs[k]["url"]) for k in a["refs"]}) for a in articles]
+    target = ceil(sum(counts) / ceil(sum(counts)/10))
+    blocks, size = [[]], 0
+    for article, count in zip(articles,counts):
+        if size and size + count > target:
+            blocks.append([])
+            size = 0
+        blocks[-1].append(article)
+        size += count
+    return blocks
+
+
+def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved=None, dates=None, replay=None, leads_extra=None):
     entries = within(entries or {}, window)
     earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
     pilot = getattr(call, "pilot", False)
@@ -175,6 +191,10 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
     def run(stage, data, transform, area=""):
         for attempt in range(1, 3 if pilot else 2):
             body = payload(stage, data)
+            if stage == "revisar" and area:
+                # Ajustar al número de obras del bloque, sin aumentar el techo por solicitud.
+                count = len({identity(f["url"]) for f in data["edicion"]["fuentes"].values()})
+                body["max_tool_calls"] = min(LIMITS["revisar"][1], max(8, count + 2))
             if attempt > 1:
                 wait(15 * 2 ** (attempt - 2))
                 body["instructions"] += ("\nEl intento anterior no fue utilizable. Corrige la estructura, "
@@ -215,6 +235,8 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
         hints = leads(entries, area)
         if hints:
             data["anuncios_arxiv"] = hints
+        if leads_extra and area in ("infra","investigacion","mat","grafos","docencia"):
+            data["propuestas_mathlib"] = leads_extra
         return run("buscar", data, research, area)
 
     catalog, ids, reports = {}, {}, {}
@@ -231,7 +253,7 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
 
     areas = list(AREAS)
     if saved:
-        for area in saved:
+        for area in (replay["orden"] if replay else saved):
             require(area in areas)
             areas.remove(area)
             collect(area, saved[area])
@@ -272,9 +294,18 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
         return notes
 
     material = dict(**window, anteriores=earlier, expedientes=reports, anuncios_arxiv=announcements)
-    notes = run("elegir", material, select)
+    notes = select(deepcopy(replay["seleccion"]), []) if replay else run("elegir", material, select)
     if not notes:
         return None
+    # Varias vistas anotadas del mismo preprint no requieren lecturas ni citas duplicadas.
+    for note in notes:
+        canonical = {}
+        for name in note["refs"]:
+            url = catalog[name]["url"]
+            key = identity(url)
+            if key not in canonical or (key.startswith("arxiv/") and "/abs/" in url):
+                canonical[key] = name
+        note["refs"] = list(canonical.values())
     refs = {r: catalog[r] for a in notes for r in a["refs"]}
     brief = dict(**window, seleccion=notes, fuentes=refs, evidencia=[
         r["informe"] for r in reports.values() if r["anotaciones"].keys() & refs.keys()])
@@ -287,14 +318,26 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
             if "origen_fecha" in note:
                 article["origen_fecha"] = note["origen_fecha"]
         doc = dict(**window, **draft, fuentes=refs, cerrada=stamp(clock()), correcciones=[])
-        validate(doc, past)
-        return doc
+        # Si el exceso se debe a esquemas opcionales, retirar solo esquemas completos.
+        # No se truncan argumentos ni fórmulas. Validar de nuevo antes de la crítica.
+        while True:
+            try:
+                validate(doc, past)
+                return doc
+            except ValueError as failure:
+                if str(failure) != "Referencias o extensión inválidas":
+                    raise
+                optional = [a for a in doc["articulos"] if a["pasos"]]
+                if not optional:
+                    raise
+                largest = max(optional, key=lambda a:len(words(" ".join(a["pasos"]+[a["pie"]]))))
+                largest.update(pasos=[],pie="")
 
-    def review(verdict, checked):
+    def review(block, verdict, checked):
         if verdict.startswith("RECHAZADA"):
             raise Reject()
         header = verdict.splitlines()[0].strip()
-        all_ids = [a["huella"] for a in doc["articulos"]]
+        all_ids = [a["huella"] for a in block["articulos"]]
         if header == "APROBADA":
             selected = all_ids
         elif header.startswith("PUBLICABLES "):
@@ -303,18 +346,45 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
                 raise Reject()
         else:
             raise ValueError("Formato de dictamen")
-        keep = [a for a in doc["articulos"] if a["huella"] in selected]
-        needed = {k for a in keep for k in a["refs"]}
-        require({identity(refs[k]["url"]) for k in needed} <= {identity(f["url"]) for f in checked})
-        if len(keep) < len(all_ids):
-            # Una nota objetada queda fuera, sin volver a solicitar dictamen sobre ella.
-            doc["articulos"] = keep
-            doc["titulo"] = keep[0]["titulo"]
-            doc["fuentes"] = {k:v for k,v in refs.items() if k in needed}
-        return True
+        keep = [a for a in block["articulos"] if a["huella"] in selected]
+        cited = {identity(f["url"]) for f in checked}
+        verified = [a for a in keep if all(identity(refs[k]["url"]) in cited for k in a["refs"])]
+        require(verified, "Sin referencias completas")
+        return verified
 
-    doc = run("redactar", brief, write)
-    run("revisar", dict(edicion=doc, anteriores=earlier), review)
+    if replay:
+        for version in replay["textos"]:
+            try:
+                doc = write(deepcopy(version), [])
+                break
+            except (ValueError, KeyError, TypeError):
+                continue
+        else:
+            raise ValueError("Ninguna redacción apta")
+    else:
+        doc = run("redactar", brief, write)
+    # Cada bloque se juzga por separado. Las notas rechazadas no se vuelven a proponer.
+    blocks = grouped(doc["articulos"],refs)
+    accepted = []
+    for number, articles in enumerate(blocks,1):
+        keys = {k for a in articles for k in a["refs"]}
+        block = dict(doc, articulos=articles, fuentes={k:v for k,v in refs.items() if k in keys})
+        if len(blocks)>1:
+            block["titulo"] = articles[0]["titulo"]
+        try:
+            approved = run("revisar", dict(edicion=block, anteriores=earlier),
+                           lambda verdict, checked: review(block,verdict,checked),
+                           "revision-" + str(number) if len(blocks)>1 else "")
+        except Reject:
+            continue
+        accepted.extend(approved)
+    if not accepted:
+        raise Reject()
+    if len(accepted)!=len(doc["articulos"]) or len(blocks)>1:
+        doc["titulo"] = accepted[0]["titulo"]
+        doc["articulos"] = accepted
+        needed = {k for a in accepted for k in a["refs"]}
+        doc["fuentes"] = {k:v for k,v in refs.items() if k in needed}
     doc["cerrada"] = stamp(clock())
     validate(doc, past)
     return doc

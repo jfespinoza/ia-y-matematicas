@@ -177,6 +177,7 @@ def reserve(policy, prev, number, turn, dt, auto, past, resume=False, read=None)
 
 def projection(stage, body):
     cap, tools = LIMITS[stage]
+    tools = min(tools,body.get("max_tool_calls",tools))
     # El tamaño UTF-8 se usa como estimación conservadora del texto local.
     inp = len(encode(body)) + 1500 + 8000 * tools
     return inp * (20 if inp > 272000 else 10) + cap * (60 if inp > 272000 else 40) + tools * WEB
@@ -341,14 +342,19 @@ def run(action, turn):
     meter = Meter(policy, state, env["OPENAI_API_KEY"], auto)
     doc, quality = None, "fallo"
     try:
-        from indices import FICHERO, within
+        from indices import FICHERO, PROPOSALS, within
         entries = within(json.loads(FICHERO.read_text()), state["ventana"]) if FICHERO.exists() else {}
         state["anuncios"] = {k:v["anuncio"] for k,v in entries.items()}
         if recovery:
             state["anuncios"].update({k:v for k,v in recovery["fechas"].items()
                 if instant(state["ventana"]["desde"]) < instant(v) <= instant(state["ventana"]["corte"])})
-        doc = workflow(state["ventana"], past, meter, entries=entries,
-                       saved=recovery["pistas"] if recovery else None, dates=state["anuncios"])
+        other = []
+        if PROPOSALS.exists():
+            other = [x for x in json.loads(PROPOSALS.read_text()) if
+                     instant(state["ventana"]["desde"]) < instant(x[2]) <= instant(state["ventana"]["corte"])]
+        doc = workflow(state["ventana"], past, meter, entries=entries, leads_extra=other,
+                       saved=recovery["pistas"] if recovery else None, dates=state["anuncios"],
+                       replay=recovery.get("borrador") if recovery else None)
         if recovery and doc:
             doc["recuperada"] = True
         quality = "aprobada" if doc else "sin_novedades"

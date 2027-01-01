@@ -119,7 +119,8 @@ def formula(tex):
                    "pi sigma tau theta phi varphi omega Delta Sigma Omega Gamma cdot times infty "
                    "ge geq le leq ne neq approx sim equiv pm to mapsto rightarrow implies iff forall exists "
                    "in notin cup cap subset subseteq setminus partial nabla ell ldots cdots vert Vert "
-                   "langle rangle left right binom overline hat bar vec perp oplus otimes cong emptyset").split())
+                   "langle rangle left right binom overline hat bar vec perp oplus otimes cong emptyset "
+                   "quad qquad Lambda pmod mod bmod rtimes ltimes Longrightarrow Rightarrow Theta mid").split())
     require(commands <= allowed and not re.search(r"\\(?![a-zA-Z,;!{} ])", tex))
     depth = 0
     for c in re.sub(r"\\[{}]", "", tex):

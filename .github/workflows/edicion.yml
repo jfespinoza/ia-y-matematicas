@@ -60,7 +60,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
         if: hashFiles('build/reserva.bin') != ''
-      - name: Leer fechas oficiales de anuncios públicos sin credenciales
+      - name: Consultar índices públicos de arXiv y Mathlib sin credenciales
         if: hashFiles('build/reserva.bin') != ''
         run: /usr/bin/python3 scripts/indices.py
       - name: Investigar, seleccionar, redactar y revisar
