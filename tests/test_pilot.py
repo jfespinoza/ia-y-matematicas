@@ -63,6 +63,43 @@ class Pilot(unittest.TestCase):
         with self.assertRaises(ValueError):
             extract(r, "buscar")
 
+    def test_estados_documentados_no_terminales_son_auxiliares(self):
+        for stage in ("buscar", "revisar"):
+            for status in ("in_progress", "searching", "failed", "incomplete"):
+                with self.subTest(stage=stage, status=status):
+                    r = fake(stage)
+                    r["output"].insert(0, dict(type="web_search_call", status=status))
+                    content, refs = extract(r, stage)
+                    self.assertTrue(content and refs)
+                    r["output"][1]["status"] = status
+                    with self.assertRaisesRegex(ProtocolError, "sin_busqueda_completada"):
+                        extract(r, stage)
+
+    def test_accion_opcional_y_estado_desconocido(self):
+        r = fake("buscar")
+        r["output"][0].pop("action")
+        self.assertTrue(extract(r, "buscar")[1])
+        r["output"][0].pop("status")
+        with self.assertRaisesRegex(ProtocolError, "estado_busqueda_ausente"):
+            extract(r, "buscar")
+        r["output"][0]["status"] = "no-documentado"
+        with self.assertRaisesRegex(ProtocolError, "estado_busqueda_desconocido"):
+            extract(r, "buscar")
+
+    def test_telemetria_de_estados_segura_y_sin_reintentos(self):
+        def defect(stage, area, record):
+            if stage == "buscar":
+                record["output"][0]["status"] = "searching"
+                record["output"].insert(0, dict(type="web_search_call", status="in_progress"))
+        with self.assertRaisesRegex(ProtocolError, "sin_busqueda_completada"):
+            self.simulate(defect, False)
+        self.assertEqual(sum(self.counts.values()), 1)
+        self.assertEqual(self.m.events[0]["estados_web"], {"in_progress": 1, "searching": 1})
+        self.assertEqual(self.m.events[0]["motivo_validacion"], "sin_busqueda_completada")
+        charged = fake("buscar")
+        charged["output"][0]["status"] = "no-documentado"
+        self.assertEqual(charge(charged,"buscar","tda")["estados_web"], {"otro": 1})
+
     def test_busqueda_no_solicitada_o_sobre_desconocido(self):
         r = fake("elegir")
         r["output"].insert(0, dict(type="web_search_call", status="failed", action={}))
