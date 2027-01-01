@@ -164,8 +164,27 @@ def extract(result, stage):
             or (stage == "revisar" and text.startswith("RECHAZADA")), "citas_ausentes")
     return text, annotations
 
+class InsufficientReserve(ValueError):
+    """No se ha enviado la petición que excedería la reserva."""
+
+
 class Reject(ValueError):
     """Una objeción científica explícita no se resuelve pidiendo otro veredicto."""
+
+
+def checked_sources(event):
+    require(event["etapa"]=="revisar" and event["calidad"]=="valida"
+            and event["estado"]=="completed" and event["servicio"]=="default"
+            and event["estados_web"].get("completed",0)>0 and event["cargo"]>0)
+    checked=[]
+    for a in event["citas"]:
+        try:
+            if a.get("type") == "url_citation":
+                checked.append(citation(a))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    require(checked)
+    return checked
 
 
 def grouped(articles,refs):
@@ -182,7 +201,9 @@ def grouped(articles,refs):
     return blocks
 
 
-def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved=None, dates=None, replay=None, leads_extra=None):
+def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved=None, dates=None, replay=None, leads_extra=None, reviewed=None):
+    if reviewed is not None:
+        require(replay and saved and set(saved)==set(AREAS) and reviewed)
     entries = within(entries or {}, window)
     earlier = [{"huella": a["huella"], "titulo": a["titulo"]} for d in past[-40:] for a in d["articulos"]]
     pilot = getattr(call, "pilot", False)
@@ -371,12 +392,22 @@ def workflow(window, past, call, clock=now, wait=time.sleep, entries=None, saved
         block = dict(doc, articulos=articles, fuentes={k:v for k,v in refs.items() if k in keys})
         if len(blocks)>1:
             block["titulo"] = articles[0]["titulo"]
-        try:
-            approved = run("revisar", dict(edicion=block, anteriores=earlier),
-                           lambda verdict, checked: review(block,verdict,checked),
-                           "revision-" + str(number) if len(blocks)>1 else "")
-        except Reject:
-            continue
+        tag = "revision-" + str(number) if len(blocks)>1 else ""
+        if reviewed is not None:
+            if tag not in reviewed:
+                continue
+            event = reviewed[tag]
+            approved = review(block, event["texto"].strip(), checked_sources(event))
+        else:
+            try:
+                approved = run("revisar", dict(edicion=block, anteriores=earlier),
+                               lambda verdict, checked: review(block,verdict,checked), tag)
+            except Reject:
+                continue
+            except InsufficientReserve:
+                if not accepted:
+                    raise
+                break
         accepted.extend(approved)
     if not accepted:
         raise Reject()

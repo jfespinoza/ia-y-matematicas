@@ -14,7 +14,7 @@ import zipfile
 from core import active, history, instant, now, require, slot, stamp
 from consumo import WEB, charge, receipt, reconcile
 from recuperar import merge, prepare
-from research import LIMITS, RateLimited, Reject, request, workflow
+from research import InsufficientReserve, LIMITS, RateLimited, Reject, request, workflow
 
 REPO = "jfespinoza/ia-y-matematicas"
 BUILD = Path("build")
@@ -52,13 +52,15 @@ def api(path):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout
 
 
-def closure(policy, n):
-    name = f"cierre-{n}"
+def closure(policy, n, kind="cierre"):
+    require(kind in ("cierre","reserva"))
+    name = f"{kind}-{n}"
+    filename = kind + ".bin"
     matches = json.loads(api("artifacts?name=" + name))["artifacts"]
     require(len(matches) == 1 and matches[0]["name"] == name and not matches[0]["expired"])
     with zipfile.ZipFile(io.BytesIO(api(f"artifacts/{int(matches[0]['id'])}/zip"))) as archive:
-        require(archive.namelist() == ["cierre.bin"] and archive.getinfo("cierre.bin").file_size < 12_000_000)
-        data = unseal(policy, archive.read("cierre.bin"))
+        require(archive.namelist() == [filename] and archive.getinfo(filename).file_size < 12_000_000)
+        data = unseal(policy, archive.read(filename))
     require(data["n"] == n and data["serie"] == policy["inicio"])
     require(data["run"] == matches[0]["workflow_run"]["id"])
     return data
@@ -214,7 +216,8 @@ class Meter:
                 require(self.pilot and len(previous) == 1 and
                         previous[-1]["calidad"] in ("no_utilizable", "incompleta", "429"))
             forecast = projection(stage, body)
-            require(sum(self.inflight.values()) + self.total() + forecast <= self.state["pendiente"])
+            if sum(self.inflight.values()) + self.total() + forecast > self.state["pendiente"]:
+                raise InsufficientReserve()
             self.inflight[tag] = forecast
         start = time.monotonic()
         captured = dict(uso={}, consultas=[], citas=[])
@@ -292,6 +295,38 @@ def skip(prev, number, run_id, turn, dt, reason):
     return record
 
 
+def finalize(prev, number, run, prior, source, reservation, dt):
+    """Cerrar sin credencial de investigación. Solo dictámenes autónomos, completos y ya cobrados."""
+    row = prev["historial"][-1]
+    window = source["ventana"]
+    require(prev["n"] == number-1 and not prev["pendiente"] and not source["pendiente"]
+            and not source["inconclusas"] and row["id"] == window["id"]
+            and slot(dt,window["id"][-2:])["id"] == window["id"] and instant(window["corte"]) <= dt)
+    require(row["run"]==source["run"]==reservation["run"] and row["numero"]==source["n"]==reservation["n"]
+            and row["calidad"]==source["calidad"]=="fallo" and not row.get("archivada")
+            and not row.get("publicada") and row.get("desde_borrador") and not row.get("consolidada")
+            and source["control"]==reservation["control"] and source["ventana"]==reservation["ventana"])
+    require(not prior or prior[-1]["corte"]==window["desde"])
+    recovery=reservation["recuperacion"]
+    require(recovery["ventana"]==window and recovery["borrador"])
+    require(source["importe"]==sum(e["cargo"] for e in source["registro"])<=reservation["pendiente"]
+            and source["importe"]+recovery["anterior"]["cargo"]==row["cargo"])
+    require(all(e["etapa"]=="revisar" and e["calidad"]!="incierta" for e in source["registro"]))
+    reviewed={e["area"]:e for e in source["registro"] if e["calidad"]=="valida"}
+    require(reviewed and not any(e["calidad"]=="objecion" and e["area"] in reviewed for e in source["registro"]))
+    def forbidden(*args):
+        raise ValueError("En esta fase no se permiten llamadas")
+    doc=workflow(window, prior, forbidden, clock=lambda:dt, saved=recovery["pistas"],
+                 dates=source.get("anuncios",{}), replay=recovery["borrador"], reviewed=reviewed)
+    require(doc and doc["articulos"])
+    doc["recuperada"]=True
+    row.update(consolidada=True, ejecucion_critica=source["run"], trabajos_critica=row.get("trabajos",{}),
+               run=run, numero=number, fin=stamp(dt), calidad="aprobada", noticias=len(doc["articulos"]))
+    record=dict(prev,n=number,run=run,fin=stamp(dt),calidad="aprobada",revisada=doc,ventana=window,
+                importe=0,estimacion=0,registro=[],inconclusas=[])
+    return record,doc
+
+
 def run(action, turn):
     env = os.environ
     require(env["GITHUB_REPOSITORY"] == REPO and env["GITHUB_REF"] == "refs/heads/main"
@@ -307,6 +342,18 @@ def run(action, turn):
         prev = load_previous(policy, number, past)
         done = policy["modo"] == "piloto" and finished(prev, now())
         try:
+            if not auto and env.get("REANUDAR")=="true" and prev["historial"]:
+                last = prev["historial"][-1]
+                if (last.get("desde_borrador") and last["calidad"]=="fallo"
+                        and last["id"]==slot(now(),turn)["id"]):
+                    require("OPENAI_API_KEY" not in env and last["cargo"]<=policy["reserva"])
+                    n=last["numero"]
+                    closed,doc=finalize(prev,number,run_id,past,closure(policy,n),
+                                        closure(policy,n,"reserva"),now())
+                    (BUILD / "cierre.bin").write_bytes(seal(policy,closed))
+                    (BUILD / "candidata.json").write_bytes(encode(doc))
+                    print("Se consolidaron exclusivamente dictámenes completos. Sin nuevas consultas.")
+                    return
             def read(kind, value):
                 if kind == "numero":
                     metadata = json.loads(api(f"runs/{int(value)}"))

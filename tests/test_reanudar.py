@@ -114,3 +114,30 @@ class Resume(unittest.TestCase):
         rows=list(proposals([p,dict(p,draft=True),dict(p,html_url="https://otro.org/1")]))
         self.assertEqual(len(rows),1)
         self.assertNotIn("privado",str(rows))
+
+    def test_consolidar_dictamen_sin_credencial(self):
+        import json
+        from ledger import finalize
+        from consumo import charge
+        current=self.replay()
+        data=current["recuperacion"]
+        data["borrador"]=dict(orden=list(data["pistas"]),
+            seleccion=json.loads(fake("elegir")["output"][-1]["content"][0]["text"]),
+            textos=[json.loads(fake("redactar")["output"][-1]["content"][0]["text"])])
+        current["run"]=456
+        event=dict(charge(fake("revisar"),"revisar",""),calidad="valida")
+        old_cost=data["anterior"]["cargo"]
+        summary=dict(data["anterior"],run=456,numero=2,desde_borrador=True,cargo=old_cost+event["cargo"])
+        source=dict(current,pendiente=0,calidad="fallo",registro=[event],inconclusas=[],
+                    importe=event["cargo"],historial=[summary],gastado=summary["cargo"])
+        for modify in (dict(calidad="objecion"),dict(citas=[]),dict(estados_web=dict(searching=2))):
+            bad=dict(source,registro=[dict(event,**modify)])
+            with self.assertRaises(ValueError):
+                finalize(deepcopy(source),3,789,[],bad,current,self.pm)
+        record, doc=finalize(deepcopy(source),3,789,[],source,current,self.pm)
+        self.assertEqual(record["importe"],0)
+        self.assertEqual(record["gastado"],summary["cargo"])
+        self.assertTrue(doc["recuperada"])
+        self.assertEqual(record["historial"][-1]["noticias"],1)
+        with self.assertRaises(ValueError):
+            finalize(record,4,790,[],source,current,self.pm)
