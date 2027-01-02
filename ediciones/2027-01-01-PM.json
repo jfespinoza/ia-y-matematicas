@@ -1,0 +1,111 @@
+{
+  "articulos": [
+    {
+      "analisis": [
+        "Fijado un patrón con un vértice designado como raíz, se cuenta para cada vértice del grafo anfitrión cuántas copias del patrón tienen allí su raíz. Las copias son subgrafos no necesariamente inducidos: pueden existir otras aristas entre sus vértices en el grafo anfitrión. La irregularidad buscada exige que todos esos recuentos sean diferentes.",
+        "La excepción de las estrellas enraizadas en el centro tiene una razón estructural. Para un número fijo de hojas, el recuento depende únicamente del grado del vértice elegido como raíz. Dos vértices del mismo grado dan necesariamente el mismo resultado.",
+        "Cahill parte de dos grafos completos del mismo tamaño y añade aristas entre ambos mediante una regla de umbral. Después elimina dos aristas incidentes en un mismo vértice universal, es decir, uno que inicialmente estaba unido a todos los demás.",
+        "Una inyección que intercambia los dos lados de la construcción permite distinguir los vértices ordinarios. El argumento requiere estimaciones adicionales para los tres vértices afectados por las eliminaciones. La separación de estos casos explica por qué no basta con observar que las dos supresiones rompen la simetría inicial.",
+        "La versión simultánea refuerza el resultado individual. Una vez fijada una cota para el tamaño de los patrones, la misma familia de grafos sirve para todos los patrones admisibles dentro de esa cota. El manuscrito no pretende que las estimaciones suficientes para el tamaño de los grafos sean óptimas y reconoce el antecedente constructivo de Dovzhenok y Filuta.",
+        "Cahill atribuye a sistemas de IA el desarrollo matemático y la redacción bajo su dirección. En la prepublicación de aiXiv declara una formalización completa en Lean 4.19.0, con 155 declaraciones auditadas y archivos de reproducción. No constan reproducciones externas ni arbitraje humano. La resolución de la conjetura es, por ahora, la que propone el manuscrito."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T16:24:30-07:00",
+      "formula": "",
+      "huella": "dovzhenok-irregularidad-enraizada-grafos-eliminacion-dos-aristas",
+      "pasos": [
+        "Dos grafos completos del mismo tamaño",
+        "Aristas entre ambos según una regla de umbral",
+        "Eliminación de dos aristas de un vértice universal",
+        "Comparación de los recuentos en vértices ordinarios",
+        "Estimaciones para los tres vértices afectados"
+      ],
+      "pie": "La construcción altera solo dos aristas del grafo obtenido mediante la regla de umbral. La prueba distingue los vértices ordinarios de aquellos cuyos grados cambian con las eliminaciones.",
+      "refs": [
+        "F6"
+      ],
+      "resumen": "Daniel Cahill propone una demostración de la conjetura fuerte de irregularidad enraizada de Dovzhenok. Para cada patrón conexo enraizado de al menos tres vértices, salvo las estrellas con raíz en el centro, construye infinitos grafos conexos no isomorfos cuyos vértices se distinguen por el número de copias del patrón enraizadas en ellos. La construcción admite además una versión simultánea para patrones de tamaño acotado.",
+      "tipo": "Preprint",
+      "titulo": "Dos aristas menos para distinguir todos los vértices de un grafo"
+    },
+    {
+      "analisis": [
+        "Sea A un conjunto de n enteros mayores o iguales que dos y sea M su máximo. Se busca el menor factor f(n) que garantice que, en cualquier intervalo de al menos f(n)M enteros positivos consecutivos, se pueda asignar a cada elemento de A un múltiplo suyo sin repetir ninguno de los enteros asignados.",
+        "La dificultad no consiste en encontrar un múltiplo para cada elemento por separado. Un mismo entero del intervalo puede ser múltiplo de varios elementos de A, y las elecciones deben ser compatibles entre sí.",
+        "Altez establece una transferencia general desde desigualdades sobre sumas y diferencias, expresadas mediante proyecciones con un conjunto finito de pendientes, hasta cotas para la selección de múltiplos. Esta conexión con el problema aritmético de Kakeya permite aplicar resultados de combinatoria aditiva a la pregunta de Erdős.",
+        "El manuscrito presenta una primera cota explícita: trece veces el entero obtenido al redondear hacia arriba el producto de dos elevado a 25/12 por n elevado a 5/12. También obtiene la cota asintótica de la fórmula para todo ε positivo. La notación O con subíndice ε indica que la constante implícita puede depender de ese parámetro. El exponente límite √2−1 es aproximadamente 0.414214, inferior a 3/7.",
+        "Un resultado de Katz y Tao de 2002 permite reducir el exponente límite a aproximadamente 0.403032. Esta deducción utiliza un teorema externo a la formalización autocontenida del trabajo. La diferencia concierne al alcance de la comprobación formal y no convierte la cota en una afirmación condicionada a una conjetura.",
+        "Altez declara que dirigió el proyecto, que Gemini Neon desarrolló la estrategia y la formalización y que DeepSeek Flash participó en la revisión bibliográfica y crítica. La prepublicación de aiXiv remite a código público y comunica comprobaciones en Lean 4 y mediante un verificador complementario en Python. No consta una reproducción independiente. Las mejoras son cotas superiores y todavía no determinan el orden de crecimiento óptimo de f(n)."
+      ],
+      "area": "mat",
+      "fecha": "2027-01-01T13:59:44-07:00",
+      "formula": "f(n)=O_{\\varepsilon}(n^{\\sqrt{2}-1+\\varepsilon})",
+      "huella": "erdos-709-seleccion-multiplos-cotas-kakeya-aritmetico",
+      "pasos": [
+        "Desigualdades de sumas y diferencias",
+        "Proyecciones con un conjunto finito de pendientes",
+        "Transferencia a la selección de múltiplos",
+        "Mejores cotas superiores para f(n)"
+      ],
+      "pie": "La transferencia permite aprovechar desigualdades de combinatoria aditiva. La mejora adicional basada en Katz y Tao incorpora un resultado ajeno a la formalización autocontenida.",
+      "refs": [
+        "F4"
+      ],
+      "resumen": "Javier Altez relaciona la selección de múltiplos distintos del problema 709 de Erdős con desigualdades de combinatoria aditiva. Obtiene una cota superior asintótica con exponente √2−1 más un término positivo arbitrariamente pequeño, frente al precedente 3/7. Al incorporar un teorema de Katz y Tao reduce el exponente a aproximadamente 0.403032 más ese término. El crecimiento óptimo sigue abierto.",
+      "tipo": "Preprint",
+      "titulo": "El problema aritmético de Kakeya mejora las cotas del problema 709 de Erdős"
+    },
+    {
+      "analisis": [
+        "La pregunta surge del estudio de cuadriláteros con vértices en una retícula cuya área y perímetro coinciden numéricamente. Aebi y Cairns redujeron uno de los casos geométricos a la existencia de cuatro enteros m, n, Y y Z que satisfagan simultáneamente las dos ecuaciones de la fórmula.",
+        "Los investigadores habían descartado los índices del 0 al 155 de una sucesión reducida de Pell. Esa comprobación dejaba abierta la posibilidad de encontrar soluciones en términos posteriores. Cahill propone una obstrucción aritmética que abarca todos los índices y admite multiplicidades arbitrarias de los factores primos.",
+        "La idea central consiste en expresar una condición sobre residuos cuárticos mediante el símbolo de Jacobi. Tras normalizar los signos, el argumento obtiene que m es congruente con uno módulo ocho. La primera ecuación de Pell permite además factorizar m al cuadrado menos ocho como el producto de 3m−4n y 3m+4n.",
+        "La contradicción aparece en el segundo factor. Por una parte, 3m+4n es congruente con siete módulo ocho. Por otra, las condiciones aritméticas deducidas del sistema obligan a que todos sus divisores primos sean congruentes con uno módulo ocho. Ningún producto de tales primos, cualquiera que sea su multiplicidad, puede tener el residuo requerido.",
+        "Cahill declara que dirigió la investigación y asumió la responsabilidad del manuscrito. Atribuye a ChatGPT y Codex el desarrollo del argumento, la formalización y la redacción, y comunica una revisión adicional mediante IA. El paquete asociado a la prepublicación de aiXiv incluye dependencias fijadas, un procedimiento de reproducción y registros de comprobación en Lean 4.19.0.",
+        "El autor informa de la verificación de dieciocho teoremas. No consta una reproducción independiente ni revisión humana externa. Conviene distinguir el enunciado diofántico formalizado de su aplicación geométrica: excluir las soluciones del sistema elimina únicamente el caso (c) de la clasificación de Aebi y Cairns."
+      ],
+      "area": "investigacion",
+      "fecha": "2027-01-01T05:52:57-07:00",
+      "formula": "m^2-2n^2=-1 \\qquad (m^2-8)Y^2=1+8Z^2",
+      "huella": "aebi-cairns-sistema-pell-inexistencia-soluciones-enteras",
+      "pasos": [
+        "Suposición de una solución entera del sistema",
+        "Obstrucción de residuos cuárticos y símbolo de Jacobi",
+        "Factorización de m al cuadrado menos ocho",
+        "Residuos módulo ocho incompatibles para 3m+4n"
+      ],
+      "pie": "La contradicción enfrenta el residuo que debe tener un factor con los residuos permitidos para sus divisores primos. El argumento no depende de recorrer una cantidad prefijada de términos de Pell.",
+      "refs": [
+        "F7",
+        "F8"
+      ],
+      "resumen": "Daniel Cahill presenta una demostración de que el sistema de Pell planteado por Christian Aebi y Grant Cairns carece de soluciones enteras. El argumento utiliza residuos cuárticos y el símbolo de Jacobi para sustituir comprobaciones finitas por una contradicción válida para todos los índices. La conclusión descarta el caso geométrico (c) del problema de cuadriláteros reticulares equables, pero no resuelve los casos (a) y (b).",
+      "tipo": "Preprint",
+      "titulo": "Una obstrucción aritmética para el sistema de Pell de Aebi y Cairns"
+    }
+  ],
+  "cerrada": "2027-01-01T20:32:46-07:00",
+  "correcciones": [],
+  "corte": "2027-01-01T16:30:00-07:00",
+  "desde": "2027-01-01T04:30:00-07:00",
+  "fuentes": {
+    "F4": {
+      "titulo": "[2701.00881] Improved Upper Bounds for Erdős Problem #709 via a Lean-Verified Arithmetic Kakeya Bridge | aiXiv",
+      "url": "https://aixiv.online/abs/2701.00881"
+    },
+    "F6": {
+      "titulo": "[2701.00908] Rooted Irregularity from Two Edge Deletions | aiXiv",
+      "url": "https://aixiv.online/abs/2701.00908"
+    },
+    "F7": {
+      "titulo": "[2701.00764] A negative answer to the Aebi–Cairns Pell-system problem | aiXiv",
+      "url": "https://aixiv.online/abs/2701.00764"
+    },
+    "F8": {
+      "titulo": "A negative answer to the Aebi–Cairns Pell-system problem",
+      "url": "https://aixiv.online/pdf/2701.00764?utm_source=openai#page=1"
+    }
+  },
+  "id": "2027-01-01-PM",
+  "titulo": "Dos aristas menos para distinguir todos los vértices de un grafo"
+}
